@@ -7,22 +7,33 @@ const CYAN: Color = Color("55e2e8")
 const GOLD: Color = Color("ffc34f")
 const VIOLET: Color = Color("9b62db")
 const AMBER: Color = Color("ff9854")
+const RouteLayouts = preload("res://src/core/route_graph/route_layouts.gd")
 
 var preview_root: Node3D
 var intent_root: Node3D
 var environment_root: Node3D
+var shade_root: Node3D
+var beacon_tether_root: Node3D
 var entity_rings: Array[MeshInstance3D] = []
 var intent_dots: Array[MeshInstance3D] = []
 var material_cache: Dictionary[String, StandardMaterial3D] = {}
 var preview_key: String = ""
 var environment_key: String = ""
+var shade_key: String = ""
 var reduced_motion: bool = false
+var layout_id: String = "open_fork"
 
 
 func _ready() -> void:
 	preview_root = _new_root("SignalPreview")
 	intent_root = _new_root("ThreatIntent")
 	environment_root = _new_root("EnvironmentPreview")
+	shade_root = _new_root("ShadePreview")
+	beacon_tether_root = _new_root("BeaconTethers")
+	for index: int in range(2):
+		var tether: MeshInstance3D = _create_box(Vector3(0.08, 0.05, 0.1), CYAN)
+		tether.visible = false
+		beacon_tether_root.add_child(tether)
 	for index: int in range(2):
 		var ring: MeshInstance3D = _create_ring(CYAN, 0.58, 0.045)
 		ring.visible = false
@@ -36,6 +47,13 @@ func _ready() -> void:
 
 func set_reduced_motion(enabled: bool) -> void:
 	reduced_motion = enabled
+
+
+func set_layout(next_layout_id: String) -> void:
+	layout_id = next_layout_id if RouteLayouts.is_valid(next_layout_id) else "open_fork"
+	preview_key = ""
+	environment_key = ""
+	shade_key = ""
 
 
 func set_preview(signal_id: StringName, branch_id: StringName, beacon_radius: float) -> void:
@@ -69,17 +87,29 @@ func set_preview(signal_id: StringName, branch_id: StringName, beacon_radius: fl
 		preview_root.add_child(beacon_ring)
 
 
-func update_entity_previews(caravan_position: Vector3, shadow_position: Vector3, visible: bool) -> void:
+func update_entity_previews(caravan_position: Vector3, shadow_position: Vector3, signal_id: StringName) -> void:
 	if entity_rings.size() != 2:
 		return
+	var visible: bool = signal_id != &""
 	entity_rings[0].visible = visible
 	entity_rings[1].visible = visible
 	entity_rings[0].position = caravan_position + Vector3(0.0, 0.04, 0.0)
 	entity_rings[1].position = shadow_position + Vector3(0.0, 0.04, 0.0)
+	var tether_visible: bool = signal_id == &"beacon"
+	for index: int in range(beacon_tether_root.get_child_count()):
+		var tether: MeshInstance3D = beacon_tether_root.get_child(index) as MeshInstance3D
+		var source: Vector3 = caravan_position if index == 0 else shadow_position
+		var target: Vector3 = Vector3(0.0, 0.18, 0.7)
+		var length: float = source.distance_to(target)
+		tether.visible = tether_visible
+		if tether_visible:
+			(tether.mesh as BoxMesh).size = Vector3(0.075, 0.045, length)
+			tether.look_at_from_position(source.lerp(target, 0.5) + Vector3(0.0, 0.12, 0.0), target + Vector3(0.0, 0.12, 0.0), Vector3.UP)
 
 
 func update_threat_intent(shadow_position: Vector3, branch_id: StringName) -> void:
-	var target: Vector3 = Vector3(-2.7, 0.13, -0.4) if branch_id == LEFT_BRANCH else Vector3(2.7, 0.13, -0.4)
+	var target_point: Vector2 = RouteLayouts.branch_target(layout_id, branch_id)
+	var target: Vector3 = Vector3(target_point.x, 0.13, target_point.y)
 	for index: int in range(intent_dots.size()):
 		var weight: float = float(index + 1) / float(intent_dots.size() + 1)
 		intent_dots[index].position = shadow_position.lerp(target, weight) + Vector3(0.0, 0.1, 0.0)
@@ -94,8 +124,8 @@ func set_environment_preview(branch_id: StringName, effect_id: String) -> void:
 	_clear_children(environment_root)
 	if effect_id.is_empty():
 		return
-	var position_x: float = -2.55 if branch_id == LEFT_BRANCH else 2.55
-	var marker_position: Vector3 = Vector3(position_x, 0.14, 0.35)
+	var target_point: Vector2 = RouteLayouts.branch_target(layout_id, branch_id)
+	var marker_position: Vector3 = Vector3(target_point.x, 0.14, target_point.y)
 	var warning_ring: MeshInstance3D = _create_ring(AMBER, 0.9, 0.08)
 	warning_ring.position = marker_position
 	environment_root.add_child(warning_ring)
@@ -108,9 +138,31 @@ func set_environment_preview(branch_id: StringName, effect_id: String) -> void:
 		environment_root.add_child(diamond)
 
 
+func set_shade_lock_preview(branch_id: StringName, telegraphed: bool, active: bool) -> void:
+	var key: String = "%s:%s:%s" % [branch_id, telegraphed, active]
+	if key == shade_key:
+		return
+	shade_key = key
+	_clear_children(shade_root)
+	if branch_id == &"" or not (telegraphed or active):
+		return
+	var color: Color = VIOLET if active else AMBER
+	var route_points: PackedVector2Array = RouteLayouts.route_points(layout_id, branch_id)
+	for index: int in range(1, route_points.size() - 1):
+		var point: Vector2 = route_points[index]
+		var marker: MeshInstance3D = _create_box(Vector3(0.32, 0.11, 0.32), color)
+		marker.position = Vector3(point.x, 0.15, point.y)
+		marker.rotation.y = PI * 0.25
+		shade_root.add_child(marker)
+	var branch_target: Vector2 = RouteLayouts.branch_target(layout_id, branch_id)
+	var ring: MeshInstance3D = _create_ring(color, 0.82 if active else 0.64, 0.075)
+	ring.position = Vector3(branch_target.x, 0.12, branch_target.y)
+	shade_root.add_child(ring)
+
+
 func pulse(feedback_id: StringName, world_position: Vector3) -> void:
 	var color: Color = GOLD if feedback_id in [&"lastlight_activated", &"run_completed"] else CYAN
-	if feedback_id == &"lantern_lost":
+	if feedback_id in [&"lantern_lost", &"shade_lock_activated"]:
 		color = VIOLET
 	var pulse_ring: MeshInstance3D = _create_ring(color, 0.7, 0.08)
 	pulse_ring.position = world_position + Vector3(0.0, 0.18, 0.0)
@@ -127,12 +179,10 @@ func pulse(feedback_id: StringName, world_position: Vector3) -> void:
 
 
 func _add_branch_path(parent: Node3D, branch_id: StringName, color: Color, chevrons: bool) -> void:
-	var direction: float = -1.0 if branch_id == LEFT_BRANCH else 1.0
-	var points: Array[Vector3] = [
-		Vector3(0.0, 0.11, 1.2),
-		Vector3(direction * 1.45, 0.11, 0.45),
-		Vector3(direction * 2.8, 0.11, -0.65),
-	]
+	var route_points: PackedVector2Array = RouteLayouts.route_points(layout_id, branch_id)
+	var points: Array[Vector3] = []
+	for route_point: Vector2 in route_points.slice(1, 4):
+		points.append(Vector3(route_point.x, 0.11, route_point.y))
 	for index: int in range(points.size() - 1):
 		parent.add_child(_create_segment(points[index], points[index + 1], color, 0.22))
 	if chevrons:

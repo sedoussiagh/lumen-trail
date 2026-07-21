@@ -10,6 +10,7 @@ const LumenThemeScript = preload("res://src/presentation/ui/lumen_theme.gd")
 @onready var subtitle_label: Label = $MenuLayer/SafeArea/MenuLayout/Subtitle
 @onready var best_score_label: Label = $MenuLayer/SafeArea/MenuLayout/BestScore
 @onready var start_button: Button = $MenuLayer/SafeArea/MenuLayout/StartButton
+@onready var tutorial_button: Button = $MenuLayer/SafeArea/MenuLayout/TutorialButton
 @onready var settings_button: Button = $MenuLayer/SafeArea/MenuLayout/SettingsButton
 @onready var settings_panel: PanelContainer = $MenuLayer/SafeArea/MenuLayout/SettingsPanel
 @onready var language_button: Button = $MenuLayer/SafeArea/MenuLayout/SettingsPanel/SettingsContent/LanguageButton
@@ -35,6 +36,7 @@ func _ready() -> void:
 	settings_panel.theme = menu_safe_area.theme
 	pause_overlay.theme = menu_safe_area.theme
 	start_button.pressed.connect(_start_run)
+	tutorial_button.pressed.connect(_start_tutorial)
 	settings_button.pressed.connect(_open_settings)
 	language_button.pressed.connect(_cycle_language)
 	haptics_toggle.toggled.connect(_set_haptics)
@@ -57,20 +59,31 @@ func _notification(what: int) -> void:
 
 
 func _start_run() -> void:
+	_start_run_with_mode(false)
+
+
+func _start_tutorial() -> void:
+	_start_run_with_mode(true)
+
+
+func _start_run_with_mode(use_tutorial_seed: bool) -> void:
 	if active_run != null:
 		active_run.queue_free()
 	active_run = RUN_SCENE.instantiate()
+	active_run.use_tutorial_seed = use_tutorial_seed
 	active_run.reduced_motion = bool(save_service.get_setting("reduced_motion", false))
 	screen_root.add_child(active_run)
 	active_run.run_completed.connect(_on_run_completed)
 	menu_layer.visible = false
 	pause_button.visible = true
 	pause_overlay.visible = false
+	_get_audio_service().play_cue(&"ui_start")
 
 
 func _pause_run() -> void:
 	if active_run == null:
 		return
+	_get_audio_service().play_cue(&"ui_pause")
 	get_tree().paused = true
 	pause_button.visible = false
 	pause_overlay.visible = true
@@ -78,6 +91,7 @@ func _pause_run() -> void:
 
 func _resume_run() -> void:
 	get_tree().paused = false
+	_get_audio_service().play_cue(&"ui_resume")
 	pause_overlay.visible = false
 	pause_button.visible = active_run != null
 
@@ -130,6 +144,7 @@ func _localize_menu() -> void:
 	title_label.text = tr("game.title")
 	subtitle_label.text = tr("menu.subtitle")
 	start_button.text = tr("run.action.start")
+	tutorial_button.text = tr("run.action.tutorial")
 	settings_button.text = tr("menu.settings.open")
 	language_button.text = tr("menu.settings.language").format({"locale": str(save_service.get_setting("locale", "en")).to_upper()})
 	haptics_toggle.text = tr("accessibility.haptics.label")
@@ -148,6 +163,10 @@ func _update_best_score() -> void:
 
 func _on_run_completed(_result: StringName, run_score: int) -> void:
 	save_service.record_score(run_score)
+
+
+func _get_audio_service() -> LumenAudioService:
+	return get_node("/root/AudioService") as LumenAudioService
 
 
 func _capture_menu_if_requested() -> void:

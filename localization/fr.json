@@ -1,12 +1,15 @@
 {
   "game.title": "Lumen Trail",
+  "splash.tagline": "Guidez la dernière lumière à travers les ténèbres vivantes.",
+  "splash.loading": "Préparation de la piste...",
   "menu.subtitle": "Chaque signal guide la lumière — et les ténèbres.",
   "menu.best_score": "Meilleur score : {score}",
   "menu.settings.open": "Paramètres",
   "menu.settings.close": "Terminé",
   "menu.settings.language": "Langue : {locale}",
   "lab.visual.subtitle": "Guidez la dernière lumière à travers les ténèbres vivantes",
-  "run.action.start": "Commencer le voyage",
+  "run.action.start": "Nouvelle partie",
+  "run.action.tutorial": "Route tutoriel",
   "run.action.pause": "Pause",
   "run.action.resume": "Reprendre",
   "run.action.menu": "Retour au menu",
@@ -14,10 +17,17 @@
   "run.action.cancel": "Annuler",
   "run.result.success": "La lumière demeure",
   "run.result.failure": "La piste est perdue",
+  "run.result.success.detail": "Au moins une lanterne a atteint Sanctuary.",
+  "run.result.failure.pursuing_shadow": "Le Pursuing Shadow a éteint la dernière lanterne.",
+  "run.result.failure.advancing_shadow": "L'ombre avançante a englouti la dernière lanterne.",
+  "run.result.failure.unknown": "La dernière lanterne s'est éteinte.",
   "run.state.paused": "Voyage en pause",
   "run.hud.lanterns": "Lanternes : {count}/3",
   "run.hud.time": "Temps : {seconds}s",
   "run.hud.score": "Score : {score}",
+  "run.hud.risk_score": "+{score} points de risque",
+  "run.hud.shade.telegraph": "SHADE MARQUE : {branch}",
+  "run.hud.shade.active": "VOILE DE SHADE : {branch}",
   "run.hud.sector": "Piste {current}/{total}",
   "run.hud.lastlight": "Lastlight {percent}%",
   "run.hint.select_guide": "Sélectionnez Guide, puis choisissez une branche",
@@ -33,6 +43,8 @@
   "run.upgrade.choose": "Choisissez une bénédiction de piste",
   "run.branch.left": "◀ GAUCHE",
   "run.branch.right": "DROITE ▶",
+  "run.branch.left.short": "GAUCHE",
+  "run.branch.right.short": "DROITE",
   "signal.guide.name": "Guide",
 	"signal.guide.button": "▲\nGuide",
   "signal.anchor.name": "Anchor",
@@ -60,4 +72,13 @@
   "upgrade.lastlight_reservoir.description": "Lastlight dure plus longtemps mais demande plus de charge.",
   "accessibility.haptics.label": "Vibrations",
   "accessibility.reduced_motion.label": "Mouvements réduits"
+  ,"signal.guide.prompt": "Guide : choisissez la prochaine branche pour chaque arrivée."
+  ,"signal.anchor.prompt": "Anchor : touchez le cercle central pour ralentir tout ce qui s'y trouve."
+  ,"signal.beacon.prompt": "Beacon : choisissez une branche pour attirer les arrivées proches."
+  ,"tutorial.step": "Tutoriel {current}/{total}"
+  ,"tutorial.guide": "Placez Guide, puis touchez une branche lumineuse. Il dirige lanternes et Shadows."
+  ,"tutorial.anchor": "Placez Anchor sur le cercle central. Il ralentit toutes les cibles dans sa zone."
+  ,"tutorial.beacon": "Placez Beacon, puis choisissez une branche. Ses liens attirent les arrivées proches."
+  ,"tutorial.complete.title": "Tutoriel terminé"
+  ,"tutorial.complete.body": "Vous connaissez les trois signaux partagés. Atteignez Sanctuary."
 }

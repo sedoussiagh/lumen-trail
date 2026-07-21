@@ -6,6 +6,7 @@ const TUTORIAL_SEED: int = 481516
 
 var failures: Array[String] = []
 var difficulty_by_chunk: Dictionary[String, int] = {}
+var layout_ids: Dictionary[String, bool] = {}
 
 
 func _init() -> void:
@@ -13,6 +14,7 @@ func _init() -> void:
 	var generator: Variant = WorldGeneratorScript.new(chunks)
 	_test_catalog(generator)
 	_test_named_seed_is_deterministic(generator)
+	_test_plan_contains_distinct_shade_locks(generator)
 	var seed_count: int = _read_seed_count()
 	_test_seed_range(generator, seed_count)
 	if failures.is_empty():
@@ -68,7 +70,18 @@ func _load_chunks() -> Array[Dictionary]:
 		var chunk: Dictionary = (raw_chunk as Dictionary).duplicate(true)
 		result.append(chunk)
 		difficulty_by_chunk[str(chunk.get("id", ""))] = int(chunk.get("difficulty", 0))
+		layout_ids[str(chunk.get("layout_id", ""))] = true
+	_assert_equal(layout_ids.size(), 6, "Chunk catalog should expose six tactical layouts")
 	return result
+
+
+func _test_plan_contains_distinct_shade_locks(generator: Variant) -> void:
+	var plan: Dictionary = generator.generate(TUTORIAL_SEED)
+	var raw_branches: Variant = plan.get("shade_lock_branches", [])
+	var branches: Array = raw_branches as Array
+	_assert_equal(branches.size(), 2, "Plan should define both final Shade locks")
+	if branches.size() == 2:
+		_assert_true(branches[0] != branches[1], "Final Shade locks should mark alternating branches")
 
 
 func _read_seed_count() -> int:
@@ -102,8 +115,8 @@ func _write_report_if_requested(seed_count: int, passed: bool, failure: String) 
 	var report: Dictionary = {
 		"passed": passed,
 		"seed_count": seed_count,
-		"generator_version": "mvp.1",
-		"content_version": "mvp.1",
+		"generator_version": "mvp.2",
+		"content_version": "mvp.2",
 		"balance_version": "mvp.1",
 		"failure": failure,
 	}
@@ -117,3 +130,8 @@ func _write_report_if_requested(seed_count: int, passed: bool, failure: String) 
 func _assert_equal(actual: Variant, expected: Variant, message: String) -> void:
 	if actual != expected:
 		failures.append("%s: expected %s, got %s" % [message, expected, actual])
+
+
+func _assert_true(condition: bool, message: String) -> void:
+	if not condition:
+		failures.append(message)

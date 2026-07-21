@@ -7,6 +7,10 @@ const MvpRunScript = preload("res://src/features/run/mvp_run_simulation.gd")
 
 @onready var sector_label: Label = $CanvasLayer/SafeArea/Layout/TopPanel/TopContent/SectorInfo/SectorLabel
 @onready var environment_label: Label = $CanvasLayer/SafeArea/Layout/TopPanel/TopContent/SectorInfo/EnvironmentLabel
+@onready var shade_label: Label = $CanvasLayer/SafeArea/Layout/TopPanel/TopContent/SectorInfo/ShadeLabel
+@onready var tutorial_panel: PanelContainer = $CanvasLayer/TutorialPanel
+@onready var tutorial_step_label: Label = $CanvasLayer/TutorialPanel/TutorialContent/TutorialStep
+@onready var tutorial_instruction_label: Label = $CanvasLayer/TutorialPanel/TutorialContent/TutorialInstruction
 @onready var control_panel: PanelContainer = $CanvasLayer/SafeArea/Layout/ControlPanel
 @onready var upgrade_panel: PanelContainer = $CanvasLayer/SafeArea/Layout/UpgradePanel
 @onready var upgrade_title: Label = $CanvasLayer/SafeArea/Layout/UpgradePanel/UpgradeContent/UpgradeTitle
@@ -20,6 +24,11 @@ var upgrade_definitions: Dictionary[String, Dictionary] = {}
 var environment_view: Node3D
 var active_seed: int = 0
 var content_registry: Variant
+@export var use_tutorial_seed: bool = false
+var applied_layout_id: String = ""
+var tutorial_active: bool = false
+var tutorial_step: int = 0
+const TUTORIAL_SIGNALS: Array[StringName] = [&"guide", &"anchor", &"beacon"]
 
 
 func _ready() -> void:
@@ -32,11 +41,13 @@ func _ready() -> void:
 		LumenThemeScript.make_accent_button(upgrade_buttons[button_index], Color("55c9d1") if button_index != 1 else Color("9a72d5"))
 	upgrade_title.text = tr("run.upgrade.choose")
 	_start_generated_run()
+	if use_tutorial_seed:
+		_begin_tutorial()
 
 
 func _start_generated_run() -> void:
 	var mvp_settings: Dictionary = content_registry.get_section("mvp_run")
-	active_seed = int(mvp_settings.get("tutorial_seed", 481516))
+	active_seed = _resolve_seed(mvp_settings)
 	var generator: Variant = WorldGeneratorScript.new(content_registry.get_route_chunks())
 	var route_plan: Dictionary = generator.generate(active_seed)
 	if not bool(route_plan.get("accepted", false)):
@@ -75,6 +86,27 @@ func _restart_run() -> void:
 	_refresh_sector_presentation()
 	control_panel.visible = true
 	upgrade_panel.visible = false
+	if use_tutorial_seed:
+		_begin_tutorial()
+
+
+func _select_signal(signal_id: StringName) -> void:
+	if tutorial_active and signal_id != _tutorial_expected_signal():
+		return
+	super._select_signal(signal_id)
+
+
+func _request_feedback(feedback_id: StringName, haptic_duration_ms: int) -> void:
+	super._request_feedback(feedback_id, haptic_duration_ms)
+	if not tutorial_active:
+		return
+	var expected_feedback: StringName = StringName("signal_%s_placed" % _tutorial_expected_signal())
+	if feedback_id == expected_feedback:
+		tutorial_step += 1
+		if tutorial_step >= TUTORIAL_SIGNALS.size():
+			_complete_tutorial()
+		else:
+			_update_tutorial_overlay()
 
 
 func _refresh_sector_presentation() -> void:
@@ -83,24 +115,27 @@ func _refresh_sector_presentation() -> void:
 		"total": simulation.get_sector_count(),
 	})
 	var chunk: Dictionary = simulation.get_current_chunk()
+	_apply_layout(str(chunk.get("layout_id", "open_fork")))
 	var environment_id: String = str(chunk.get("environment_id", ""))
 	var branch_id: StringName = _current_environment_branch()
 	var branch_icon: String = "◀" if branch_id == &"left" else "▶"
 	var display_name: String = _environment_display_name(environment_id)
-	environment_label.text = "%s %s" % [branch_icon, display_name] if not display_name.is_empty() else ""
+	var environment: Dictionary = simulation.get_current_environment()
+	var risk_score: int = int(environment.get("risk_score", 0))
+	var risk_suffix: String = tr("run.hud.risk_score").format({"score": risk_score}) if risk_score > 0 else ""
+	environment_label.text = "%s %s %s" % [branch_icon, display_name, risk_suffix] if not display_name.is_empty() else ""
 	environment_label.visible = not environment_label.text.is_empty()
 	if environment_view != null:
 		environment_view.queue_free()
 		environment_view = null
 	var asset_name: String = ""
-	var environment: Dictionary = simulation.get_current_environment()
 	if not environment.is_empty():
 		asset_name = str(environment.get("asset", ""))
 	elif environment_id == "threat.shadow_root":
 		asset_name = "shadow_root.glb"
 	if not asset_name.is_empty():
-		var position_x: float = -2.35 if branch_id == &"left" else 2.35
-		environment_view = WorldStyle.spawn_asset(world_root, asset_name, "SectorInteraction", Vector3(position_x, 0.08, 0.6), Vector3.ONE * 0.78)
+		var environment_position: Vector2 = route_graph.get_branch_target(branch_id)
+		environment_view = WorldStyle.spawn_asset(world_root, asset_name, "SectorInteraction", Vector3(environment_position.x, 0.08, environment_position.y), Vector3.ONE * 0.78)
 		if not reduced_motion:
 			environment_view.scale = Vector3.ONE * 0.2
 			var tween: Tween = create_tween()
@@ -157,6 +192,84 @@ func _environment_display_name(environment_id: String) -> String:
 
 func _current_environment_branch() -> StringName:
 	return simulation.get_current_environment_branch()
+
+
+func _update_views() -> void:
+	super._update_views()
+	if simulation == null or not simulation.has_method("get_sector_count"):
+		return
+	if simulation.shade_lock_telegraph_remaining > 0.0:
+		shade_label.text = tr("run.hud.shade.telegraph").format({"branch": _shade_branch_name(simulation.shade_lock_branch)})
+		shade_label.visible = true
+	elif simulation.shade_lock_remaining > 0.0:
+		shade_label.text = tr("run.hud.shade.active").format({"branch": _shade_branch_name(simulation.shade_lock_branch)})
+		shade_label.visible = true
+	else:
+		shade_label.visible = false
+	if tutorial_active:
+		var expected_signal: StringName = _tutorial_expected_signal()
+		guide_button.disabled = expected_signal != &"guide" or simulation.signal_cooldown_remaining > 0.0
+		anchor_button.disabled = expected_signal != &"anchor" or simulation.signal_cooldown_remaining > 0.0
+		beacon_button.disabled = expected_signal != &"beacon" or simulation.signal_cooldown_remaining > 0.0
+
+
+func _apply_layout(layout_id: String) -> void:
+	if layout_id == applied_layout_id:
+		return
+	applied_layout_id = layout_id
+	route_graph.configure_layout(layout_id)
+	LumenGameplayWorldBuilder.configure_route_layout(route_layout_root, layout_id)
+	LumenGameplayWorldBuilder.configure_forest_composition(forest_composition_root, layout_id)
+	world_input.set_layout(layout_id)
+	tactical_fx.set_layout(layout_id)
+
+
+func _shade_branch_name(branch_id: StringName) -> String:
+	return tr("run.branch.left.short") if branch_id == &"left" else tr("run.branch.right.short")
+
+
+func _resolve_seed(mvp_settings: Dictionary) -> int:
+	if use_tutorial_seed:
+		return int(mvp_settings.get("tutorial_seed", 481516))
+	var epoch_seconds: int = int(Time.get_unix_time_from_system())
+	var elapsed_milliseconds: int = Time.get_ticks_msec()
+	var generated_seed: int = (epoch_seconds * 1103515245) ^ (elapsed_milliseconds * 12345)
+	generated_seed = generated_seed & 0x7fffffff
+	return generated_seed if generated_seed != 0 else 1
+
+
+func _begin_tutorial() -> void:
+	tutorial_active = true
+	tutorial_step = 0
+	tutorial_panel.visible = true
+	_update_tutorial_overlay()
+
+
+func _update_tutorial_overlay() -> void:
+	tutorial_step_label.text = tr("tutorial.step").format({"current": tutorial_step + 1, "total": TUTORIAL_SIGNALS.size()})
+	tutorial_instruction_label.text = tr(_tutorial_instruction_key())
+
+
+func _complete_tutorial() -> void:
+	tutorial_active = false
+	tutorial_step_label.text = tr("tutorial.complete.title")
+	tutorial_instruction_label.text = tr("tutorial.complete.body")
+	await get_tree().create_timer(2.4).timeout
+	if is_instance_valid(tutorial_panel):
+		tutorial_panel.visible = false
+
+
+func _tutorial_expected_signal() -> StringName:
+	return TUTORIAL_SIGNALS[mini(tutorial_step, TUTORIAL_SIGNALS.size() - 1)]
+
+
+func _tutorial_instruction_key() -> StringName:
+	match _tutorial_expected_signal():
+		&"guide":
+			return &"tutorial.guide"
+		&"anchor":
+			return &"tutorial.anchor"
+	return &"tutorial.beacon"
 
 
 func _update_hint() -> void:

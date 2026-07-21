@@ -1,0 +1,75 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/app/splash_screen.gd" id="1_splash"]
+[ext_resource type="Texture2D" path="res://assets/branding/lumen_trail_splash.png" id="2_background"]
+[ext_resource type="Script" path="res://src/presentation/ui/lumen_signature.gd" id="3_signature"]
+
+[node name="SplashScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_splash")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_background")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="TopGradient" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 760.0
+grow_horizontal = 2
+color = Color(0.012, 0.025, 0.06, 0.32)
+mouse_filter = 2
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 190.0
+offset_bottom = 720.0
+grow_horizontal = 2
+theme_override_constants/separation = 26
+alignment = 1
+
+[node name="Signature" type="Control" parent="Content"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+script = ExtResource("3_signature")
+mark_scale = 0.95
+
+[node name="Title" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.74, 0.26, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 0.9)
+theme_override_constants/outline_size = 12
+theme_override_font_sizes/font_size = 100
+text = "Lumen Trail"
+horizontal_alignment = 1
+
+[node name="Tagline" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.93, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 0.85)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Loading" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.87, 0.61, 1)
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1

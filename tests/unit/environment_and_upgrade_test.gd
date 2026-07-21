@@ -15,6 +15,7 @@ func _init() -> void:
 	_test_wind_path_speeds_all_entities_on_branch()
 	_test_light_crystal_slows_all_entities()
 	_test_hiding_grass_changes_unsignalled_targeting()
+	_test_environment_risk_awards_score()
 	if failures.is_empty():
 		print("Lumen Trail environment and upgrade tests passed.")
 		quit(0)
@@ -98,6 +99,19 @@ func _test_hiding_grass_changes_unsignalled_targeting() -> void:
 			break
 		simulation.tick(0.0333333333)
 	_assert_equal(simulation.shadow_branch, &"left", "Unsignalled Shadow should not target caravan hidden in grass")
+
+
+func _test_environment_risk_awards_score() -> void:
+	var simulation: Variant = RunSimulationScript.new(settings)
+	var bridge: Dictionary = interactions["environment.fragile_bridge"].duplicate(true)
+	simulation.configure_environment(bridge)
+	simulation.caravan_progress = 0.24
+	simulation.place_signal(&"guide", &"right")
+	var events: Array[Dictionary] = simulation.tick(1.0)
+	_assert_equal(simulation.score, int(bridge.get("risk_score", 0)), "Telegraphed risk should award the configured score")
+	for event: Dictionary in events:
+		if event.get("type", &"") == &"environment_triggered":
+			_assert_equal(int(event.get("risk_score", 0)), int(bridge.get("risk_score", 0)), "Risk score event should expose the configured reward")
 
 
 func _load_interactions() -> void:

@@ -32,6 +32,7 @@ const TacticalFxScript = preload("res://src/presentation/effects/tactical_fx.gd"
 @onready var lastlight_button: Button = $CanvasLayer/SafeArea/Layout/ControlPanel/Controls/LastlightRow/LastlightButton
 @onready var result_panel: PanelContainer = $CanvasLayer/SafeArea/Layout/ResultPanel
 @onready var result_label: Label = $CanvasLayer/SafeArea/Layout/ResultPanel/ResultContent/ResultLabel
+@onready var result_detail_label: Label = $CanvasLayer/SafeArea/Layout/ResultPanel/ResultContent/ResultDetail
 @onready var restart_button: Button = $CanvasLayer/SafeArea/Layout/ResultPanel/ResultContent/RestartButton
 
 var simulation: Variant
@@ -41,14 +42,21 @@ var tick_accumulator: float = 0.0
 var tactical_time_scale: float = 1.0
 var pending_signal_id: StringName = &""
 var caravan_view: Node3D
+var route_layout_root: Node3D
+var forest_composition_root: Node3D
 var shadow_view: Node3D
 var shade_view: Node3D
 var advancing_shadow_view: Node3D
+var lantern_glows: Array[MeshInstance3D] = []
 var signal_views: Dictionary[StringName, Node3D] = {}
 var world_input: LumenWorldInputController
 var tactical_fx: LumenTacticalFx
 var visual_time: float = 0.0
 var reduced_motion: bool = false
+var last_loss_reason: StringName = &""
+var caravan_base_scale: Vector3 = Vector3.ONE
+var shadow_base_scale: Vector3 = Vector3.ONE
+var shade_base_scale: Vector3 = Vector3.ONE
 
 
 func _ready() -> void:
@@ -95,18 +103,37 @@ func _process(delta: float) -> void:
 			shadow_view.rotation.y = 0.0
 		return
 	visual_time += delta
+	var chase_pressure: float = clampf(simulation.shadow_progress - simulation.caravan_progress + 0.34, 0.0, 1.0)
 	if caravan_view != null:
-		caravan_view.position.y = 0.12 + sin(visual_time * 3.0) * 0.06
+		caravan_view.position.y = 0.12 + sin(visual_time * 3.6) * 0.06
+		caravan_view.rotation.z = sin(visual_time * 3.6) * 0.026
+		caravan_view.scale = caravan_base_scale * (1.0 + sin(visual_time * 7.2) * 0.018)
 	if shadow_view != null:
-		shadow_view.rotation.y = sin(visual_time * 2.2) * 0.08
+		shadow_view.position.y = 0.1 + sin(visual_time * (2.5 + chase_pressure)) * (0.07 + chase_pressure * 0.05)
+		shadow_view.rotation.y = sin(visual_time * 2.2) * (0.08 + chase_pressure * 0.08)
+		shadow_view.scale = shadow_base_scale * (1.0 + sin(visual_time * 4.4) * 0.025 + chase_pressure * 0.07)
+	if shade_view != null and shade_view.visible:
+		shade_view.position.y = sin(visual_time * 1.8) * 0.12
+		shade_view.scale = shade_base_scale * (1.0 + sin(visual_time * 2.5) * 0.045)
+	for signal_id: StringName in signal_views:
+		var signal_view: Node3D = signal_views[signal_id]
+		if signal_view.visible:
+			signal_view.position.y = 0.08 + sin(visual_time * 4.0) * 0.06
+			signal_view.rotation.y += delta * 0.9
 
 
 func _build_world() -> void:
 	var views: Dictionary = WorldBuilder.build(world_root, signal_fx_root)
 	caravan_view = views["caravan"] as Node3D
+	caravan_base_scale = caravan_view.scale
+	route_layout_root = views["route_layout_root"] as Node3D
+	forest_composition_root = views["forest_composition_root"] as Node3D
 	shadow_view = views["shadow"] as Node3D
+	shadow_base_scale = shadow_view.scale
 	shade_view = views["shade"] as Node3D
+	shade_base_scale = shade_view.scale
 	advancing_shadow_view = views["advancing_shadow"] as Node3D
+	lantern_glows = views["lantern_glows"] as Array[MeshInstance3D]
 	signal_views = views["signals"] as Dictionary[StringName, Node3D]
 
 
@@ -185,6 +212,7 @@ func _activate_lastlight() -> void:
 
 func _restart_run() -> void:
 	simulation.reset()
+	last_loss_reason = &""
 	pending_signal_id = &""
 	tick_accumulator = 0.0
 	_update_views()
@@ -195,15 +223,25 @@ func _handle_events(events: Array[Dictionary]) -> void:
 		var event_type: StringName = event.get("type", &"") as StringName
 		if event_type == &"run_completed":
 			pending_signal_id = &""
-			_request_feedback(&"run_completed", 80)
+			var result: StringName = event.get("result", &"failure") as StringName
+			last_loss_reason = event.get("reason", last_loss_reason) as StringName
+			_request_feedback(&"run_success" if result == &"success" else &"run_failure", 80)
 		elif event_type == &"lantern_lost":
+			last_loss_reason = event.get("reason", &"") as StringName
 			_request_feedback(&"lantern_lost", 90)
+		elif event_type == &"shade_started":
+			_request_feedback(&"shade_started", 42)
+		elif event_type == &"shade_lock_activated":
+			_request_feedback(&"shade_lock_activated", 34)
 		elif event_type == &"environment_triggered":
 			_request_feedback(&"environment_triggered", 36)
 
 
 func _request_feedback(feedback_id: StringName, haptic_duration_ms: int) -> void:
 	feedback_requested.emit(feedback_id)
+	var audio_service: LumenAudioService = get_node_or_null("/root/AudioService") as LumenAudioService
+	if audio_service != null:
+		audio_service.play_cue(feedback_id)
 	if tactical_fx != null:
 		var feedback_position: Vector3 = caravan_view.position if feedback_id != &"environment_triggered" else Vector3(0.0, 0.0, 0.6)
 		tactical_fx.pulse(feedback_id, feedback_position)
@@ -220,6 +258,7 @@ func _update_views() -> void:
 	var boundary_position: Vector2 = route_graph.sample_center(simulation.advancing_shadow_progress)
 	caravan_view.position.x = caravan_position.x
 	caravan_view.position.z = caravan_position.y
+	_update_lantern_glows()
 	shadow_view.position = Vector3(shadow_position.x, 0.08, shadow_position.y)
 	advancing_shadow_view.position = Vector3(boundary_position.x, 0.1, boundary_position.y)
 	shade_view.visible = simulation.shade_active
@@ -234,13 +273,19 @@ func _update_views() -> void:
 		signal_view.position = Vector3(branch_offset, 0.08, 0.7)
 	world_input.set_selection(pending_signal_id != &"", pending_signal_id)
 	tap_prompt.visible = pending_signal_id != &""
+	if pending_signal_id != &"":
+		tap_prompt.text = tr(_signal_prompt_key(pending_signal_id))
 	var preview_branch: StringName = simulation.active_signal_branch if pending_signal_id == &"" else &""
 	var beacon_radius: float = float(simulation.settings.get("beacon_radius_progress", 0.2))
 	tactical_fx.set_preview(visible_signal, preview_branch, beacon_radius)
-	tactical_fx.update_entity_previews(caravan_view.position, shadow_view.position, visible_signal != &"")
+	tactical_fx.update_entity_previews(caravan_view.position, shadow_view.position, visible_signal)
 	tactical_fx.update_threat_intent(shadow_view.position, simulation.shadow_branch if simulation.shadow_crossed_junction else simulation.caravan_branch)
+	tactical_fx.set_shade_lock_preview(simulation.shade_lock_branch, simulation.shade_lock_telegraph_remaining > 0.0, simulation.shade_lock_remaining > 0.0)
 	left_button.disabled = pending_signal_id == &""
 	right_button.disabled = pending_signal_id == &""
+	var directional_signal_selected: bool = pending_signal_id in [&"guide", &"beacon"]
+	left_button.visible = directional_signal_selected
+	right_button.visible = directional_signal_selected
 	var signal_on_cooldown: bool = simulation.signal_cooldown_remaining > 0.0
 	guide_button.disabled = signal_on_cooldown
 	anchor_button.disabled = signal_on_cooldown
@@ -262,6 +307,40 @@ func _update_views() -> void:
 	_update_hint()
 	result_panel.visible = simulation.status != &"running"
 	result_label.text = tr("run.result.success") if simulation.status == &"success" else tr("run.result.failure")
+	if simulation.status == &"success":
+		result_detail_label.text = tr("run.result.success.detail")
+	else:
+		result_detail_label.text = tr(_loss_reason_key())
+
+
+func _update_lantern_glows() -> void:
+	for index: int in range(lantern_glows.size()):
+		var glow: MeshInstance3D = lantern_glows[index]
+		if glow == null:
+			continue
+		glow.visible = index < simulation.lanterns_remaining
+		if glow.visible and not reduced_motion:
+			glow.position.y = 0.92 + (0.1 if index == 1 else 0.0) + sin(visual_time * 3.4 + float(index)) * 0.035
+
+
+func _loss_reason_key() -> StringName:
+	match last_loss_reason:
+		&"pursuing_shadow":
+			return &"run.result.failure.pursuing_shadow"
+		&"advancing_shadow":
+			return &"run.result.failure.advancing_shadow"
+	return &"run.result.failure.unknown"
+
+
+func _signal_prompt_key(signal_id: StringName) -> StringName:
+	match signal_id:
+		&"guide":
+			return &"signal.guide.prompt"
+		&"anchor":
+			return &"signal.anchor.prompt"
+		&"beacon":
+			return &"signal.beacon.prompt"
+	return &"run.hint.tap_world"
 
 
 func _update_hint() -> void:

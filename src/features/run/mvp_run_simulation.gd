@@ -18,6 +18,7 @@ var elapsed_seconds: float = 0.0
 var sector_index: int = 0
 var lanterns_remaining: int = 3
 var score: int = 0
+var last_loss_reason: StringName = &""
 var waiting_for_upgrade: bool = false
 var offered_upgrade_ids: Array[String] = []
 var selected_upgrade_id: String = ""
@@ -64,6 +65,15 @@ var lastlight_remaining: float:
 var shade_active: bool:
 	get:
 		return sector_simulation.shade_active
+var shade_lock_branch: StringName:
+	get:
+		return sector_simulation.shade_lock_branch
+var shade_lock_telegraph_remaining: float:
+	get:
+		return sector_simulation.shade_lock_telegraph_remaining
+var shade_lock_remaining: float:
+	get:
+		return sector_simulation.shade_lock_remaining
 var settings: Dictionary:
 	get:
 		return sector_simulation.settings
@@ -92,6 +102,7 @@ func reset() -> void:
 	sector_index = 0
 	lanterns_remaining = 3
 	score = 0
+	last_loss_reason = &""
 	waiting_for_upgrade = false
 	offered_upgrade_ids = []
 	selected_upgrade_id = ""
@@ -107,13 +118,17 @@ func tick(delta: float) -> Array[Dictionary]:
 	lanterns_remaining = sector_simulation.lanterns_remaining
 	for event: Dictionary in sector_events:
 		var event_type: StringName = event.get("type", &"") as StringName
+		if event_type == &"lantern_lost":
+			last_loss_reason = event.get("reason", &"") as StringName
+		elif event_type == &"environment_triggered" and event.get("entity_id", &"") == &"caravan":
+			score += int(event.get("risk_score", 0))
 		if event_type != &"run_completed":
 			output_events.append(event)
 			continue
 		if event.get("result", STATUS_FAILURE) == STATUS_FAILURE:
 			status = STATUS_FAILURE
 			lanterns_remaining = sector_simulation.lanterns_remaining
-			output_events.append({"type": &"run_completed", "result": status})
+			output_events.append({"type": &"run_completed", "result": status, "reason": last_loss_reason})
 			continue
 		_complete_sector(output_events)
 	return output_events
@@ -197,6 +212,7 @@ func _start_sector(preserved_lastlight_charge: float) -> void:
 	sector_simulation.configure_environment(_get_current_effect_definition())
 	if sector_index >= int(run_settings.get("final_chase_sector", 10)):
 		sector_simulation.shade_active = true
+		sector_simulation.configure_shade_lock({"branch": _get_current_shade_lock_branch()})
 
 
 func _build_sector_settings() -> Dictionary:
@@ -215,6 +231,8 @@ func _build_sector_settings() -> Dictionary:
 		settings["pursuing_shadow_speed"] = caravan_speed * shadow_ratio
 		settings["advancing_shadow_speed"] = caravan_speed * float(run_settings.get("advancing_shadow_speed_ratio", 0.55))
 	settings["shade_start_seconds"] = 9999.0
+	for shade_setting: String in ["shade_lock_telegraph_seconds", "shade_lock_duration_seconds", "shade_lock_speed_multiplier"]:
+		settings[shade_setting] = run_settings.get(shade_setting, settings.get(shade_setting, 0.0))
 	_apply_selected_upgrade(settings)
 	return settings
 
@@ -269,6 +287,18 @@ func _get_current_effect_definition() -> Dictionary:
 func _environment_branch() -> String:
 	var seed_value: int = abs(int(route_plan.get("seed", 0)))
 	return "left" if (seed_value + sector_index) % 2 == 0 else "right"
+
+
+func _get_current_shade_lock_branch() -> String:
+	var raw_branches: Variant = route_plan.get("shade_lock_branches", [])
+	var branches: Array = raw_branches as Array
+	var final_start: int = int(run_settings.get("final_chase_sector", 10))
+	var branch_index: int = sector_index - final_start
+	if branch_index >= 0 and branch_index < branches.size():
+		var branch: String = str(branches[branch_index])
+		if branch in ["left", "right"]:
+			return branch
+	return "left"
 
 
 func _index_by_id(items: Array[Dictionary]) -> Dictionary[String, Dictionary]:
