@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "content_version": "mvp.1",
+  "upgrades": [
+    {
+      "id": "upgrade.lingering_guide",
+      "name_key": "upgrade.lingering_guide.name",
+      "description_key": "upgrade.lingering_guide.description",
+      "modifiers": {"guide_crossing_limit_add": 1}
+    },
+    {
+      "id": "upgrade.deep_anchor",
+      "name_key": "upgrade.deep_anchor.name",
+      "description_key": "upgrade.deep_anchor.description",
+      "modifiers": {"anchor_radius_multiplier": 0.7, "anchor_slow_multiplier": 0.7}
+    },
+    {
+      "id": "upgrade.wide_beacon",
+      "name_key": "upgrade.wide_beacon.name",
+      "description_key": "upgrade.wide_beacon.description",
+      "modifiers": {"beacon_radius_multiplier": 1.5, "beacon_duration_multiplier": 0.7}
+    },
+    {
+      "id": "upgrade.quick_signals",
+      "name_key": "upgrade.quick_signals.name",
+      "description_key": "upgrade.quick_signals.description",
+      "modifiers": {"signal_cooldown_multiplier": 0.65, "signal_duration_multiplier": 0.75}
+    },
+    {
+      "id": "upgrade.patient_signals",
+      "name_key": "upgrade.patient_signals.name",
+      "description_key": "upgrade.patient_signals.description",
+      "modifiers": {"signal_cooldown_multiplier": 1.35, "signal_duration_multiplier": 1.5}
+    },
+    {
+      "id": "upgrade.lastlight_reservoir",
+      "name_key": "upgrade.lastlight_reservoir.name",
+      "description_key": "upgrade.lastlight_reservoir.description",
+      "modifiers": {"lastlight_duration_multiplier": 1.5, "lastlight_required_charge_multiplier": 1.25}
+    }
+  ]
+}

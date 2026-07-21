@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "content_version": "mvp.1",
+  "chunks": [
+    {
+      "id": "chunk.forest_entry",
+      "visual_asset": "route_straight.glb",
+      "kind": "straight",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 0,
+      "safe_start": true,
+      "has_safe_route": true,
+      "environment_id": ""
+    },
+    {
+      "id": "chunk.moonfork",
+      "visual_asset": "route_junction.glb",
+      "kind": "junction",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 1,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": ""
+    },
+    {
+      "id": "chunk.moss_curve_left",
+      "visual_asset": "route_curve.glb",
+      "kind": "curve_left",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 1,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": ""
+    },
+    {
+      "id": "chunk.moss_curve_right",
+      "visual_asset": "route_curve.glb",
+      "kind": "curve_right",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 1,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": ""
+    },
+    {
+      "id": "chunk.fragile_crossing",
+      "visual_asset": "route_straight.glb",
+      "kind": "junction",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 2,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": "environment.fragile_bridge"
+    },
+    {
+      "id": "chunk.windward_fork",
+      "visual_asset": "route_junction.glb",
+      "kind": "junction",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 2,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": "environment.wind_path"
+    },
+    {
+      "id": "chunk.crystal_grove",
+      "visual_asset": "route_curve.glb",
+      "kind": "curve_left",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 2,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": "environment.light_crystal"
+    },
+    {
+      "id": "chunk.hiding_glade",
+      "visual_asset": "route_curve.glb",
+      "kind": "curve_right",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 2,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": "environment.hiding_grass"
+    },
+    {
+      "id": "chunk.rootblock_fork",
+      "visual_asset": "route_junction.glb",
+      "kind": "junction",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 3,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": "threat.shadow_root"
+    },
+    {
+      "id": "chunk.twin_pines",
+      "visual_asset": "route_straight.glb",
+      "kind": "straight",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 3,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": ""
+    },
+    {
+      "id": "chunk.shade_gate",
+      "visual_asset": "route_junction.glb",
+      "kind": "junction",
+      "entry_port": "south",
+      "exit_ports": ["north"],
+      "difficulty": 4,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": "threat.shade"
+    },
+    {
+      "id": "chunk.sanctuary_approach",
+      "visual_asset": "route_straight.glb",
+      "kind": "terminal",
+      "entry_port": "south",
+      "exit_ports": [],
+      "difficulty": 4,
+      "safe_start": false,
+      "has_safe_route": true,
+      "environment_id": "landmark.sanctuary"
+    }
+  ]
+}

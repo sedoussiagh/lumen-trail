@@ -1,5 +1,7 @@
 extends Node3D
 
+signal feedback_requested(feedback_id: StringName)
+
 const RunSimulationScript = preload("res://src/core/simulation/run_simulation.gd")
 const RouteGraphScript = preload("res://src/core/route_graph/route_graph.gd")
 const WorldStyle = preload("res://src/presentation/world/world_style.gd")
@@ -36,12 +38,14 @@ var shade_view: Node3D
 var advancing_shadow_view: MeshInstance3D
 var signal_views: Dictionary[StringName, Node3D] = {}
 var visual_time: float = 0.0
+var reduced_motion: bool = false
 
 
 func _ready() -> void:
 	WorldStyle.configure_scene(get_viewport(), world_environment, directional_light, camera)
-	var settings: Dictionary = ContentRegistry.get_section("gameplay_lab")
-	var tactical_settings: Dictionary = ContentRegistry.get_section("tactical_selection")
+	var content_registry: Variant = get_node("/root/ContentRegistry")
+	var settings: Dictionary = content_registry.get_section("gameplay_lab")
+	var tactical_settings: Dictionary = content_registry.get_section("tactical_selection")
 	fixed_tick_seconds = float(settings.get("fixed_tick_seconds", 0.0333333333))
 	tactical_time_scale = float(tactical_settings.get("time_scale", 0.35))
 	simulation = RunSimulationScript.new(settings)
@@ -68,6 +72,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if reduced_motion:
+		if caravan_view != null:
+			caravan_view.position.y = 0.12
+		if shadow_view != null:
+			shadow_view.rotation.y = 0.0
+		return
 	visual_time += delta
 	if caravan_view != null:
 		caravan_view.position.y = 0.12 + sin(visual_time * 3.0) * 0.06
@@ -142,7 +152,8 @@ func _select_directional_signal(signal_id: StringName) -> void:
 
 func _place_anchor() -> void:
 	pending_signal_id = &""
-	simulation.place_signal(&"anchor", &"left")
+	if simulation.place_signal(&"anchor", &"left"):
+		_request_feedback(&"signal_anchor_placed", 24)
 	_update_views()
 
 
@@ -150,6 +161,7 @@ func _commit_directional_signal(branch_id: StringName) -> void:
 	if pending_signal_id == &"":
 		return
 	if simulation.place_signal(pending_signal_id, branch_id):
+		_request_feedback(StringName("signal_%s_placed" % pending_signal_id), 24)
 		pending_signal_id = &""
 	_update_views()
 
@@ -162,7 +174,8 @@ func _cancel_pending_signal() -> void:
 
 
 func _activate_lastlight() -> void:
-	simulation.activate_lastlight()
+	if simulation.activate_lastlight():
+		_request_feedback(&"lastlight_activated", 60)
 	_update_views()
 
 
@@ -178,6 +191,20 @@ func _handle_events(events: Array[Dictionary]) -> void:
 		var event_type: StringName = event.get("type", &"") as StringName
 		if event_type == &"run_completed":
 			pending_signal_id = &""
+			_request_feedback(&"run_completed", 80)
+		elif event_type == &"lantern_lost":
+			_request_feedback(&"lantern_lost", 90)
+		elif event_type == &"environment_triggered":
+			_request_feedback(&"environment_triggered", 36)
+
+
+func _request_feedback(feedback_id: StringName, haptic_duration_ms: int) -> void:
+	feedback_requested.emit(feedback_id)
+	var save_service: Node = get_node_or_null("/root/SaveService")
+	if save_service == null:
+		return
+	if bool(save_service.call("get_setting", "haptics_enabled", true)):
+		Input.vibrate_handheld(haptic_duration_ms)
 
 
 func _update_views() -> void:
@@ -203,8 +230,9 @@ func _update_views() -> void:
 	guide_button.button_pressed = pending_signal_id == &"guide"
 	beacon_button.button_pressed = pending_signal_id == &"beacon"
 	cancel_button.disabled = pending_signal_id == &"" and simulation.active_signal_crossings > 0
-	lastlight_button.disabled = simulation.lastlight_charge < 1.0 or simulation.lastlight_remaining > 0.0
-	lastlight_button.text = tr("run.hud.lastlight").format({"percent": int(simulation.lastlight_charge * 100.0)})
+	var required_charge: float = float(simulation.settings.get("lastlight_required_charge", 1.0))
+	lastlight_button.disabled = simulation.lastlight_charge < required_charge or simulation.lastlight_remaining > 0.0
+	lastlight_button.text = tr("run.hud.lastlight").format({"percent": int(simulation.lastlight_charge / required_charge * 100.0)})
 	lanterns_label.text = tr("run.hud.lanterns").format({"count": simulation.lanterns_remaining})
 	time_label.text = tr("run.hud.time").format({"seconds": int(simulation.elapsed_seconds)})
 	score_label.text = tr("run.hud.score").format({"score": simulation.score})

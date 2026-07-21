@@ -23,15 +23,28 @@
     "catch_recovery_distance": 0.2,
     "signal_cooldown_seconds": 1.0,
     "guide_duration_seconds": 4.0,
+    "guide_crossing_limit": 1,
     "anchor_duration_seconds": 5.0,
     "anchor_radius_progress": 0.2,
     "anchor_speed_multiplier": 0.45,
     "beacon_duration_seconds": 4.0,
     "lastlight_duration_seconds": 5.0,
+    "lastlight_required_charge": 1.0,
     "lastlight_threat_speed_multiplier": 0.42,
     "lastlight_charge_per_risky_signal": 0.34,
     "lastlight_charge_per_lantern_loss": 0.4,
     "shade_start_seconds": 45.0
+  },
+  "mvp_run": {
+    "tutorial_seed": 481516,
+    "sector_duration_seconds": 25.0,
+    "pursuing_shadow_speed_ratio_base": 1.04,
+    "pursuing_shadow_speed_ratio_step": 0.012,
+    "advancing_shadow_speed_ratio": 0.55,
+    "upgrade_offer_after_sector": 4,
+    "final_chase_sector": 10,
+    "score_per_completed_sector": 250,
+    "score_per_remaining_lantern": 1000
   },
   "generation": {
     "chunk_count_mvp": 12,

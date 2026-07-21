@@ -1,0 +1,142 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/app/app.gd" id="1_app"]
+
+[node name="App" type="Node"]
+script = ExtResource("1_app")
+
+[node name="ScreenRoot" type="Node" parent="."]
+process_mode = 1
+
+[node name="MenuLayer" type="CanvasLayer" parent="."]
+process_mode = 3
+
+[node name="Background" type="ColorRect" parent="MenuLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.018, 0.04, 0.09, 1)
+
+[node name="SafeArea" type="MarginContainer" parent="MenuLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 64.0
+offset_top = 96.0
+offset_right = -64.0
+offset_bottom = -96.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MenuLayout" type="VBoxContainer" parent="MenuLayer/SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="Title" type="Label" parent="MenuLayer/SafeArea/MenuLayout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.2, 1)
+theme_override_font_sizes/font_size = 92
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="MenuLayer/SafeArea/MenuLayout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.87, 0.93, 1)
+theme_override_font_sizes/font_size = 38
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="BestScore" type="Label" parent="MenuLayer/SafeArea/MenuLayout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+horizontal_alignment = 1
+
+[node name="StartButton" type="Button" parent="MenuLayer/SafeArea/MenuLayout"]
+custom_minimum_size = Vector2(0, 128)
+layout_mode = 2
+theme_override_font_sizes/font_size = 42
+
+[node name="SettingsButton" type="Button" parent="MenuLayer/SafeArea/MenuLayout"]
+custom_minimum_size = Vector2(0, 112)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+
+[node name="SettingsPanel" type="PanelContainer" parent="MenuLayer/SafeArea/MenuLayout"]
+visible = false
+layout_mode = 2
+
+[node name="SettingsContent" type="VBoxContainer" parent="MenuLayer/SafeArea/MenuLayout/SettingsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LanguageButton" type="Button" parent="MenuLayer/SafeArea/MenuLayout/SettingsPanel/SettingsContent"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+
+[node name="HapticsToggle" type="CheckButton" parent="MenuLayer/SafeArea/MenuLayout/SettingsPanel/SettingsContent"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+
+[node name="ReducedMotionToggle" type="CheckButton" parent="MenuLayer/SafeArea/MenuLayout/SettingsPanel/SettingsContent"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+
+[node name="CloseSettingsButton" type="Button" parent="MenuLayer/SafeArea/MenuLayout/SettingsPanel/SettingsContent"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+
+[node name="OverlayLayer" type="CanvasLayer" parent="."]
+process_mode = 3
+
+[node name="PauseButton" type="Button" parent="OverlayLayer"]
+visible = false
+offset_left = 24.0
+offset_top = 80.0
+offset_right = 224.0
+offset_bottom = 184.0
+theme_override_font_sizes/font_size = 30
+
+[node name="PauseOverlay" type="ColorRect" parent="OverlayLayer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.02, 0.05, 0.94)
+
+[node name="PauseContent" type="VBoxContainer" parent="OverlayLayer/PauseOverlay"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -240.0
+offset_right = 320.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 24
+
+[node name="PauseTitle" type="Label" parent="OverlayLayer/PauseOverlay/PauseContent"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.2, 1)
+theme_override_font_sizes/font_size = 58
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="OverlayLayer/PauseOverlay/PauseContent"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+
+[node name="MenuButton" type="Button" parent="OverlayLayer/PauseOverlay/PauseContent"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36

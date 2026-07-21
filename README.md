@@ -57,4 +57,15 @@ assets/                     Source and imported audiovisual assets
 
 4. Use the prompts under `.github/prompts/` to plan and implement the first vertical slice.
 
+## Current playable MVP
+
+- Main scene: `res://src/app/app.tscn`.
+- Visual target: `res://src/presentation/labs/visual_lab.tscn`.
+- Gameplay laboratory: `res://src/presentation/labs/gameplay_lab.tscn`.
+- Generated twelve-sector run: `res://src/features/run/mvp_run_screen.tscn`.
+- Original Blender source: `assets/models/source/lumen_trail_mvp.blend`.
+- Android and iOS presets are present in `export_presets.cfg`. Signing credentials are intentionally absent.
+
+The local Windows environment still requires Android export templates/SDK tools and a macOS/Xcode machine for signed iOS export. Minimum supported OS versions remain unresolved in `DR-004`; the presets therefore do not override Godot's platform minimums.
+
 The project deliberately has no main scene yet. The first generated slice should create a deterministic tutorial route before adding procedural generation.

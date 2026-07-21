@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "enabled": false,
+  "endpoint": "",
+  "offline_queue_max_events": 0
+}

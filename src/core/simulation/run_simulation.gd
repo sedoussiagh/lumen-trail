@@ -30,6 +30,12 @@ var signal_cooldown_remaining: float = 0.0
 var lastlight_charge: float = 0.0
 var lastlight_remaining: float = 0.0
 var shade_active: bool = false
+var environment_definition: Dictionary = {}
+var blocked_branch: StringName = &""
+var hidden_branch: StringName = &""
+var branch_speed_multipliers: Dictionary[StringName, float] = {}
+var environment_slow_remaining: float = 0.0
+var environment_triggered: bool = false
 
 
 func _init(configuration: Dictionary) -> void:
@@ -57,6 +63,29 @@ func reset() -> void:
 	lastlight_charge = 0.0
 	lastlight_remaining = 0.0
 	shade_active = false
+	environment_definition = {}
+	blocked_branch = &""
+	hidden_branch = &""
+	branch_speed_multipliers = {}
+	environment_slow_remaining = 0.0
+	environment_triggered = false
+
+
+func configure_environment(definition: Dictionary) -> void:
+	environment_definition = definition.duplicate(true)
+	blocked_branch = &""
+	hidden_branch = &""
+	branch_speed_multipliers = {}
+	environment_slow_remaining = 0.0
+	environment_triggered = false
+	var trigger_branch: StringName = StringName(str(definition.get("trigger_branch", "right")))
+	var effect: String = str(definition.get("effect", ""))
+	if effect == "branch_speed":
+		branch_speed_multipliers[trigger_branch] = float(definition.get("speed_multiplier", 1.0))
+	elif effect == "exclude_target_branch":
+		hidden_branch = trigger_branch
+	elif effect == "preblocked_branch":
+		blocked_branch = trigger_branch
 
 
 func place_signal(signal_id: StringName, branch_id: StringName = BRANCH_LEFT) -> bool:
@@ -72,7 +101,7 @@ func place_signal(signal_id: StringName, branch_id: StringName = BRANCH_LEFT) ->
 	active_signal_remaining = _signal_duration(signal_id)
 	signal_cooldown_remaining = _setting_float("signal_cooldown_seconds")
 	if branch_id == BRANCH_RIGHT:
-		lastlight_charge = minf(1.0, lastlight_charge + _setting_float("lastlight_charge_per_risky_signal"))
+		lastlight_charge = minf(_lastlight_required_charge(), lastlight_charge + _setting_float("lastlight_charge_per_risky_signal"))
 	return true
 
 
@@ -85,7 +114,7 @@ func cancel_signal() -> bool:
 
 
 func activate_lastlight() -> bool:
-	if status != STATUS_RUNNING or lastlight_charge < 1.0 or lastlight_remaining > 0.0:
+	if status != STATUS_RUNNING or lastlight_charge < _lastlight_required_charge() or lastlight_remaining > 0.0:
 		return false
 	lastlight_charge = 0.0
 	lastlight_remaining = _setting_float("lastlight_duration_seconds")
@@ -121,15 +150,19 @@ func tick(delta: float) -> Array[Dictionary]:
 		events.append({"type": &"shade_started"})
 	var previous_caravan_progress: float = caravan_progress
 	var previous_shadow_progress: float = shadow_progress
-	var caravan_multiplier: float = _anchor_multiplier_for(caravan_progress)
-	var shadow_multiplier: float = _anchor_multiplier_for(shadow_progress)
+	var world_multiplier: float = _environment_world_multiplier()
+	var caravan_multiplier: float = _movement_multiplier_for(caravan_progress, caravan_branch, caravan_crossed_junction) * world_multiplier
+	var shadow_multiplier: float = _movement_multiplier_for(shadow_progress, shadow_branch, shadow_crossed_junction) * world_multiplier
 	var threat_multiplier: float = _lastlight_threat_multiplier()
 	caravan_progress += _setting_float("caravan_speed") * caravan_multiplier * delta
 	shadow_progress += _setting_float("pursuing_shadow_speed") * shadow_multiplier * threat_multiplier * delta
 	var shade_pressure: float = 1.18 if shade_active else 1.0
-	advancing_shadow_progress += _setting_float("advancing_shadow_speed") * threat_multiplier * shade_pressure * delta
+	advancing_shadow_progress += _setting_float("advancing_shadow_speed") * threat_multiplier * shade_pressure * world_multiplier * delta
 	_process_junction_crossing(&"caravan", previous_caravan_progress, caravan_progress, events)
 	_process_junction_crossing(&"shadow", previous_shadow_progress, shadow_progress, events)
+	if active_signal_id == SIGNAL_GUIDE and active_signal_crossings >= _setting_int("guide_crossing_limit"):
+		active_signal_id = &""
+		active_signal_remaining = 0.0
 	_process_catches(events)
 	if caravan_progress >= 1.0 and status == STATUS_RUNNING:
 		status = STATUS_SUCCESS
@@ -141,6 +174,7 @@ func tick(delta: float) -> Array[Dictionary]:
 func _tick_timers(delta: float) -> void:
 	signal_cooldown_remaining = maxf(0.0, signal_cooldown_remaining - delta)
 	lastlight_remaining = maxf(0.0, lastlight_remaining - delta)
+	environment_slow_remaining = maxf(0.0, environment_slow_remaining - delta)
 	if active_signal_id != &"":
 		active_signal_remaining = maxf(0.0, active_signal_remaining - delta)
 		if active_signal_remaining <= 0.0:
@@ -153,10 +187,12 @@ func _process_junction_crossing(entity_id: StringName, previous_progress: float,
 		return
 	var selected_branch: StringName = BRANCH_LEFT
 	if entity_id == &"shadow" and caravan_crossed_junction:
-		selected_branch = caravan_branch
+		selected_branch = _opposite_branch(caravan_branch) if caravan_branch == hidden_branch else caravan_branch
 	if active_signal_id in [SIGNAL_GUIDE, SIGNAL_BEACON]:
 		selected_branch = active_signal_branch
 		active_signal_crossings += 1
+	if selected_branch == blocked_branch:
+		selected_branch = _opposite_branch(selected_branch)
 	if entity_id == &"caravan":
 		caravan_branch = selected_branch
 		caravan_crossed_junction = true
@@ -164,6 +200,7 @@ func _process_junction_crossing(entity_id: StringName, previous_progress: float,
 		shadow_branch = selected_branch
 		shadow_crossed_junction = true
 	events.append({"type": &"entity_branch_selected", "entity_id": entity_id, "branch_id": selected_branch})
+	_process_environment_crossing(entity_id, selected_branch, events)
 
 
 func _process_catches(events: Array[Dictionary]) -> void:
@@ -179,7 +216,7 @@ func _process_catches(events: Array[Dictionary]) -> void:
 
 func _lose_lantern(reason: StringName, events: Array[Dictionary]) -> void:
 	lanterns_remaining = maxi(0, lanterns_remaining - 1)
-	lastlight_charge = minf(1.0, lastlight_charge + _setting_float("lastlight_charge_per_lantern_loss"))
+	lastlight_charge = minf(_lastlight_required_charge(), lastlight_charge + _setting_float("lastlight_charge_per_lantern_loss"))
 	events.append({"type": &"lantern_lost", "reason": reason, "remaining": lanterns_remaining})
 	if lanterns_remaining == 0:
 		status = STATUS_FAILURE
@@ -193,6 +230,41 @@ func _anchor_multiplier_for(progress: float) -> float:
 	if distance_to_junction <= _setting_float("anchor_radius_progress"):
 		return _setting_float("anchor_speed_multiplier")
 	return 1.0
+
+
+func _movement_multiplier_for(progress: float, branch: StringName, crossed_junction: bool) -> float:
+	var multiplier: float = _anchor_multiplier_for(progress)
+	if crossed_junction and branch_speed_multipliers.has(branch):
+		multiplier *= branch_speed_multipliers[branch]
+	return multiplier
+
+
+func _environment_world_multiplier() -> float:
+	if environment_slow_remaining <= 0.0:
+		return 1.0
+	return float(environment_definition.get("speed_multiplier", 1.0))
+
+
+func _process_environment_crossing(entity_id: StringName, branch: StringName, events: Array[Dictionary]) -> void:
+	if environment_triggered or environment_definition.is_empty():
+		return
+	var trigger_branch: StringName = StringName(str(environment_definition.get("trigger_branch", "right")))
+	if branch != trigger_branch:
+		return
+	var effect: String = str(environment_definition.get("effect", ""))
+	if effect == "block_after_first_crossing":
+		blocked_branch = branch
+	elif effect == "world_slow_pulse":
+		environment_slow_remaining = float(environment_definition.get("duration_seconds", 0.0))
+		advancing_shadow_progress -= float(environment_definition.get("advancing_shadow_delay_progress", 0.0))
+	else:
+		return
+	environment_triggered = true
+	events.append({"type": &"environment_triggered", "entity_id": entity_id, "environment_id": environment_definition.get("id", "")})
+
+
+func _opposite_branch(branch: StringName) -> StringName:
+	return BRANCH_RIGHT if branch == BRANCH_LEFT else BRANCH_LEFT
 
 
 func _lastlight_threat_multiplier() -> float:
@@ -213,3 +285,12 @@ func _signal_duration(signal_id: StringName) -> float:
 func _setting_float(key: String) -> float:
 	var value: Variant = settings.get(key, 0.0)
 	return float(value)
+
+
+func _setting_int(key: String) -> int:
+	var value: Variant = settings.get(key, 0)
+	return int(value)
+
+
+func _lastlight_required_charge() -> float:
+	return maxf(0.01, _setting_float("lastlight_required_charge"))

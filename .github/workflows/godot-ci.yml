@@ -8,6 +8,8 @@ on:
       - "tests/**"
       - "data/**"
       - "localization/**"
+      - "assets/models/**"
+      - "export_presets.cfg"
       - ".github/workflows/godot-ci.yml"
   pull_request:
     paths:
@@ -16,6 +18,8 @@ on:
       - "tests/**"
       - "data/**"
       - "localization/**"
+      - "assets/models/**"
+      - "export_presets.cfg"
       - ".github/workflows/godot-ci.yml"
 
 permissions:
@@ -43,7 +47,25 @@ jobs:
           chmod +x godot
       - name: Import project headlessly
         shell: bash
-        run: ./godot --headless --path . --editor --quit
+        run: ./godot --headless --path . --import
       - name: Run smoke test
         shell: bash
         run: ./godot --headless --path . --script res://tests/smoke_test.gd
+      - name: Run deterministic simulation tests
+        shell: bash
+        run: ./godot --headless --path . --script res://tests/run_simulation_test.gd
+      - name: Run environment and upgrade tests
+        shell: bash
+        run: ./godot --headless --path . --script res://tests/unit/environment_and_upgrade_test.gd
+      - name: Validate 1,000 procedural seeds
+        shell: bash
+        run: ./godot --headless --path . --script res://tests/generation/world_generator_test.gd -- --seed-count=1000
+      - name: Run complete MVP integration test
+        shell: bash
+        run: ./godot --headless --path . --script res://tests/integration/mvp_run_test.gd
+      - name: Run save recovery test
+        shell: bash
+        run: ./godot --headless --path . --script res://tests/unit/save_service_test.gd
+      - name: Run app lifecycle test
+        shell: bash
+        run: ./godot --headless --path . --script res://tests/integration/app_lifecycle_test.gd
