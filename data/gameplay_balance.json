@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "run": {
     "target_duration_seconds": 300,
     "tutorial_safe_seconds": 30,
@@ -34,16 +34,23 @@
     "lastlight_threat_speed_multiplier": 0.42,
     "lastlight_charge_per_shared_signal": 0.34,
     "lastlight_charge_per_lantern_loss": 0.4,
-    "shade_start_seconds": 45.0
+    "shade_start_seconds": 45.0,
+    "shade_lock_telegraph_seconds": 3.5,
+    "shade_lock_duration_seconds": 6.0,
+    "shade_lock_speed_multiplier": 0.52
   },
   "mvp_run": {
     "tutorial_seed": 481516,
+    "normal_run_seed_strategy": "time_mixed_v1",
     "sector_duration_seconds": 25.0,
     "pursuing_shadow_speed_ratio_base": 1.04,
     "pursuing_shadow_speed_ratio_step": 0.012,
     "advancing_shadow_speed_ratio": 0.55,
     "upgrade_offer_after_sector": 4,
     "final_chase_sector": 10,
+    "shade_lock_telegraph_seconds": 3.5,
+    "shade_lock_duration_seconds": 6.0,
+    "shade_lock_speed_multiplier": 0.52,
     "score_per_completed_sector": 250,
     "score_per_remaining_lantern": 1000
   },

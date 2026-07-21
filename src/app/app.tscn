@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/app/app.gd" id="1_app"]
 [ext_resource type="Script" path="res://src/presentation/ui/menu_backdrop.gd" id="2_backdrop"]
+[ext_resource type="Script" path="res://src/presentation/ui/lumen_signature.gd" id="3_signature"]
 
 [node name="App" type="Node"]
 script = ExtResource("1_app")
@@ -46,12 +47,11 @@ layout_mode = 2
 theme_override_constants/separation = 28
 alignment = 1
 
-[node name="MenuMark" type="Label" parent="MenuLayer/SafeArea/MenuLayout"]
+[node name="MenuSignature" type="Control" parent="MenuLayer/SafeArea/MenuLayout"]
+custom_minimum_size = Vector2(0, 158)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.74, 0.26, 1)
-theme_override_font_sizes/font_size = 126
-text = "✦"
-horizontal_alignment = 1
+script = ExtResource("3_signature")
+mark_scale = 1.1
 
 [node name="Title" type="Label" parent="MenuLayer/SafeArea/MenuLayout"]
 layout_mode = 2
@@ -75,6 +75,11 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(0, 124)
 layout_mode = 2
 theme_override_font_sizes/font_size = 42
+
+[node name="TutorialButton" type="Button" parent="MenuLayer/SafeArea/MenuLayout"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
 
 [node name="SettingsButton" type="Button" parent="MenuLayer/SafeArea/MenuLayout"]
 custom_minimum_size = Vector2(0, 104)

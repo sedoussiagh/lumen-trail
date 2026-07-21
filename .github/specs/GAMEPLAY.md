@@ -43,6 +43,14 @@ Slows every entity inside its area. It buys thinking time but also delays the ca
 
 Attracts eligible nearby entities toward its junction. It can rescue a straggler or lure a Shadow onto a dangerous branch.
 
+### Signal readability pass
+
+- **Guide** uses directional chevrons and assigns the next branch only when an entity reaches the junction.
+- **Anchor** uses a stationary center ring and slows every eligible entity already inside its area.
+- **Beacon** uses an attraction radius and visible tether lines to nearby eligible entities before they reach the junction; it can latch those entities toward the chosen branch before Guide would affect them.
+
+Presentation locomotion, anticipation, reactions, terrain composition, and transitions are visual-only. They cannot alter the deterministic state, route decisions, signal effect, or seed replay.
+
 ## Signal invariants
 
 - A signal never secretly distinguishes allies from threats.
@@ -56,7 +64,27 @@ Attracts eligible nearby entities toward its junction. It can rescue a straggler
 
 - **Pursuing Shadow:** selects the shortest currently valid route toward the nearest lantern and obeys signals.
 - **Shadow Root:** blocks one route until triggered or bypassed; its occupied path must be visible before commitment.
-- **Shade:** final-chase pressure entity; it is escaped rather than defeated.
+- **Shade:** final-chase pressure entity; it is escaped rather than defeated. In each final sector, Shade first marks one visible branch, then creates a temporary **Shade Veil** that slows every eligible entity on that branch. The player can pre-emptively choose the other branch or use the existing shared signals to manipulate the caravan and Pursuing Shadow under the same rules. The marked branch comes from the deterministic run plan and is visible before the junction commitment.
+
+## Tactical route layouts
+
+The twelve authored chunks reuse six deterministic 2.5D route layouts: `open_fork`, `left_sweep`, `right_sweep`, `narrow_fork`, `split_curve`, and `shade_gate`. Layout changes alter route geometry, touch targets, signal previews, threat-intent lines, route width cues, and hazard placement while preserving the same explicit left/right route graph. Layout selection is chunk data and therefore reproducible from the seed.
+
+Acceptance criteria:
+
+- A normal run presents at least four distinct layouts before the final chase and all six layouts across its twelve sectors.
+- The selected layout, its branch touch targets, and its signal preview agree visually.
+- A Shade Veil is telegraphed before it becomes active, affects caravan and Pursuing Shadow on the same branch by the same multiplier, and expires deterministically.
+
+## Interactive tutorial
+
+The deterministic tutorial seed starts a short guided sequence: place Guide on a glowing branch, place Anchor on the center ring, then place Beacon toward a branch. While a step is active, only its required signal is selectable. Completion returns control to the normal run without granting permanent power or changing deterministic rules.
+
+Tutorial acceptance criteria:
+
+- The first required action is visible immediately and can be completed in under 20 seconds by an observer who follows the instruction.
+- Each signal’s distinct visual language is visible while its tutorial step is active.
+- The tutorial has exactly three required placements and can be replayed from the Tutorial route.
 
 ## Environment
 

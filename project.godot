@@ -13,12 +13,18 @@ config_version=5
 config/name="Lumen Trail"
 config/version="0.1.0-mvp"
 config/features=PackedStringArray("4.7")
-run/main_scene="res://src/app/app.tscn"
+config/icon="res://assets/branding/lumen_trail_icon.png"
+boot_splash/bg_color=Color(0.015, 0.027, 0.055, 1)
+boot_splash/show_image=true
+boot_splash/image="res://assets/branding/lumen_trail_icon.png"
+boot_splash/fullsize=false
+run/main_scene="res://src/app/splash_screen.tscn"
 
 [autoload]
 
 ContentRegistry="*res://src/autoload/content_registry.gd"
 SaveService="*res://src/platform/save/save_service.gd"
+AudioService="*res://src/platform/audio/audio_service.gd"
 
 [display]
 

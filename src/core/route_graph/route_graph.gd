@@ -3,25 +3,24 @@ extends RefCounted
 
 const LEFT_BRANCH: StringName = &"left"
 const RIGHT_BRANCH: StringName = &"right"
+const RouteLayouts = preload("res://src/core/route_graph/route_layouts.gd")
 
 var routes: Dictionary[StringName, PackedVector2Array] = {}
+var layout_id: String = "open_fork"
 
 
 func _init() -> void:
-	routes[LEFT_BRANCH] = PackedVector2Array([
-		Vector2(0.0, 6.0),
-		Vector2(0.0, 2.0),
-		Vector2(-3.0, 0.0),
-		Vector2(-2.0, -3.0),
-		Vector2(0.0, -6.0),
-	])
-	routes[RIGHT_BRANCH] = PackedVector2Array([
-		Vector2(0.0, 6.0),
-		Vector2(0.0, 2.0),
-		Vector2(3.0, 0.0),
-		Vector2(2.0, -3.0),
-		Vector2(0.0, -6.0),
-	])
+	configure_layout("open_fork")
+
+
+func configure_layout(next_layout_id: String) -> void:
+	layout_id = next_layout_id if RouteLayouts.is_valid(next_layout_id) else "open_fork"
+	routes[LEFT_BRANCH] = RouteLayouts.route_points(layout_id, LEFT_BRANCH)
+	routes[RIGHT_BRANCH] = RouteLayouts.route_points(layout_id, RIGHT_BRANCH)
+
+
+func get_branch_target(branch_id: StringName) -> Vector2:
+	return RouteLayouts.branch_target(layout_id, branch_id)
 
 
 func has_branch(branch_id: StringName) -> bool:

@@ -24,6 +24,7 @@ var caravan_crossed_junction: bool = false
 var shadow_crossed_junction: bool = false
 var lanterns_remaining: int = 3
 var score: int = 0
+var last_loss_reason: StringName = &""
 var active_signal_id: StringName = &""
 var active_signal_branch: StringName = BRANCH_LEFT
 var active_signal_remaining: float = 0.0
@@ -32,6 +33,10 @@ var signal_cooldown_remaining: float = 0.0
 var lastlight_charge: float = 0.0
 var lastlight_remaining: float = 0.0
 var shade_active: bool = false
+var shade_lock_branch: StringName = &""
+var shade_lock_telegraph_remaining: float = 0.0
+var shade_lock_remaining: float = 0.0
+var shade_lock_telegraph_pending: bool = false
 var environment_definition: Dictionary = {}
 var blocked_branch: StringName = &""
 var hidden_branch: StringName = &""
@@ -58,6 +63,7 @@ func reset() -> void:
 	shadow_crossed_junction = false
 	lanterns_remaining = 3
 	score = 0
+	last_loss_reason = &""
 	active_signal_id = &""
 	active_signal_branch = BRANCH_LEFT
 	active_signal_remaining = 0.0
@@ -66,6 +72,10 @@ func reset() -> void:
 	lastlight_charge = 0.0
 	lastlight_remaining = 0.0
 	shade_active = false
+	shade_lock_branch = &""
+	shade_lock_telegraph_remaining = 0.0
+	shade_lock_remaining = 0.0
+	shade_lock_telegraph_pending = false
 	environment_definition = {}
 	blocked_branch = &""
 	hidden_branch = &""
@@ -90,6 +100,20 @@ func configure_environment(definition: Dictionary) -> void:
 		hidden_branch = trigger_branch
 	elif effect == "preblocked_branch":
 		blocked_branch = trigger_branch
+
+
+func configure_shade_lock(definition: Dictionary) -> void:
+	var branch: StringName = StringName(str(definition.get("branch", "")))
+	if branch not in [BRANCH_LEFT, BRANCH_RIGHT]:
+		shade_lock_branch = &""
+		shade_lock_telegraph_remaining = 0.0
+		shade_lock_remaining = 0.0
+		shade_lock_telegraph_pending = false
+		return
+	shade_lock_branch = branch
+	shade_lock_telegraph_remaining = maxf(0.0, float(definition.get("telegraph_seconds", _setting_float("shade_lock_telegraph_seconds"))))
+	shade_lock_remaining = 0.0
+	shade_lock_telegraph_pending = true
 func place_signal(signal_id: StringName, branch_id: StringName = BRANCH_LEFT) -> bool:
 	if status != STATUS_RUNNING or signal_cooldown_remaining > 0.0:
 		return false
@@ -131,27 +155,35 @@ func create_snapshot() -> Dictionary:
 		"shadow_branch": shadow_branch,
 		"lanterns_remaining": lanterns_remaining,
 		"score": score,
+		"last_loss_reason": last_loss_reason,
 		"active_signal_id": active_signal_id,
 		"active_signal_branch": active_signal_branch,
 		"beacon_latched_entities": beacon_latched_entities.duplicate(),
 		"lastlight_charge": snappedf(lastlight_charge, 0.000001),
 		"lastlight_remaining": snappedf(lastlight_remaining, 0.000001),
 		"shade_active": shade_active,
+		"shade_lock_branch": shade_lock_branch,
+		"shade_lock_telegraph_remaining": snappedf(shade_lock_telegraph_remaining, 0.000001),
+		"shade_lock_remaining": snappedf(shade_lock_remaining, 0.000001),
 	}
 func tick(delta: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if status != STATUS_RUNNING or delta <= 0.0:
 		return events
 	elapsed_seconds += delta
-	_tick_timers(delta)
+	if shade_lock_telegraph_pending:
+		shade_lock_telegraph_pending = false
+		events.append({"type": &"shade_lock_telegraphed", "branch_id": shade_lock_branch})
+	_tick_timers(delta, events)
 	if not shade_active and elapsed_seconds >= _setting_float("shade_start_seconds"):
 		shade_active = true
 		events.append({"type": &"shade_started"})
+		configure_shade_lock({"branch": settings.get("shade_lock_branch", "right")})
 	var previous_caravan_progress: float = caravan_progress
 	var previous_shadow_progress: float = shadow_progress
 	var world_multiplier: float = _environment_world_multiplier()
-	var caravan_multiplier: float = SignalRules.movement_multiplier_for(caravan_progress, caravan_branch, caravan_crossed_junction, active_signal_id, branch_speed_multipliers, settings) * world_multiplier
-	var shadow_multiplier: float = SignalRules.movement_multiplier_for(shadow_progress, shadow_branch, shadow_crossed_junction, active_signal_id, branch_speed_multipliers, settings) * world_multiplier
+	var caravan_multiplier: float = SignalRules.movement_multiplier_for(caravan_progress, caravan_branch, caravan_crossed_junction, active_signal_id, branch_speed_multipliers, settings) * world_multiplier * _shade_lock_multiplier(caravan_branch)
+	var shadow_multiplier: float = SignalRules.movement_multiplier_for(shadow_progress, shadow_branch, shadow_crossed_junction, active_signal_id, branch_speed_multipliers, settings) * world_multiplier * _shade_lock_multiplier(shadow_branch)
 	var threat_multiplier: float = _lastlight_threat_multiplier()
 	caravan_progress += _setting_float("caravan_speed") * caravan_multiplier * delta
 	shadow_progress += _setting_float("pursuing_shadow_speed") * shadow_multiplier * threat_multiplier * delta
@@ -167,12 +199,19 @@ func tick(delta: float) -> Array[Dictionary]:
 	if caravan_progress >= 1.0 and status == STATUS_RUNNING:
 		status = STATUS_SUCCESS
 		score += lanterns_remaining * 1000 + maxi(0, int(600.0 - elapsed_seconds * 5.0))
-		events.append({"type": &"run_completed", "result": status})
+		events.append({"type": &"run_completed", "result": status, "reason": &""})
 	return events
-func _tick_timers(delta: float) -> void:
+func _tick_timers(delta: float, events: Array[Dictionary]) -> void:
 	signal_cooldown_remaining = maxf(0.0, signal_cooldown_remaining - delta)
 	lastlight_remaining = maxf(0.0, lastlight_remaining - delta)
 	environment_slow_remaining = maxf(0.0, environment_slow_remaining - delta)
+	if shade_lock_telegraph_remaining > 0.0:
+		shade_lock_telegraph_remaining = maxf(0.0, shade_lock_telegraph_remaining - delta)
+		if shade_lock_telegraph_remaining <= 0.0:
+			shade_lock_remaining = maxf(0.0, _setting_float("shade_lock_duration_seconds"))
+			events.append({"type": &"shade_lock_activated", "branch_id": shade_lock_branch})
+	elif shade_lock_remaining > 0.0:
+		shade_lock_remaining = maxf(0.0, shade_lock_remaining - delta)
 	if active_signal_id != &"":
 		active_signal_remaining = maxf(0.0, active_signal_remaining - delta)
 		if active_signal_remaining <= 0.0:
@@ -217,17 +256,24 @@ func _process_catches(events: Array[Dictionary]) -> void:
 
 func _lose_lantern(reason: StringName, events: Array[Dictionary]) -> void:
 	lanterns_remaining = maxi(0, lanterns_remaining - 1)
+	last_loss_reason = reason
 	lastlight_charge = minf(_lastlight_required_charge(), lastlight_charge + _setting_float("lastlight_charge_per_lantern_loss"))
 	events.append({"type": &"lantern_lost", "reason": reason, "remaining": lanterns_remaining})
 	if lanterns_remaining == 0:
 		status = STATUS_FAILURE
-		events.append({"type": &"run_completed", "result": status})
+		events.append({"type": &"run_completed", "result": status, "reason": last_loss_reason})
 
 
 func _environment_world_multiplier() -> float:
 	if environment_slow_remaining <= 0.0:
 		return 1.0
 	return float(environment_definition.get("speed_multiplier", 1.0))
+
+
+func _shade_lock_multiplier(branch_id: StringName) -> float:
+	if shade_lock_remaining <= 0.0 or branch_id != shade_lock_branch:
+		return 1.0
+	return float(settings.get("shade_lock_speed_multiplier", 1.0))
 
 
 func _process_environment_crossing(entity_id: StringName, branch: StringName, events: Array[Dictionary]) -> void:
@@ -248,7 +294,9 @@ func _process_environment_crossing(entity_id: StringName, branch: StringName, ev
 	if entity_id == &"caravan":
 		var risk_charge: float = float(environment_definition.get("risk_charge", 0.0))
 		lastlight_charge = minf(_lastlight_required_charge(), lastlight_charge + risk_charge)
-	events.append({"type": &"environment_triggered", "entity_id": entity_id, "environment_id": environment_definition.get("id", "")})
+		var risk_score: int = int(environment_definition.get("risk_score", 0))
+		score += risk_score
+		events.append({"type": &"environment_triggered", "entity_id": entity_id, "environment_id": environment_definition.get("id", ""), "risk_score": risk_score})
 
 
 func _update_beacon_latches() -> void:

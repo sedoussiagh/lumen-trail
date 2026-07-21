@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "cues": {
+    "ui_start": { "frequency": 392.0, "duration_seconds": 0.12, "volume_db": -17.0 },
+    "ui_pause": { "frequency": 220.0, "duration_seconds": 0.10, "volume_db": -21.0 },
+    "ui_resume": { "frequency": 330.0, "duration_seconds": 0.10, "volume_db": -21.0 },
+    "signal_guide_placed": { "frequency": 660.0, "duration_seconds": 0.16, "volume_db": -15.0 },
+    "signal_anchor_placed": { "frequency": 370.0, "duration_seconds": 0.18, "volume_db": -15.0 },
+    "signal_beacon_placed": { "frequency": 520.0, "duration_seconds": 0.18, "volume_db": -15.0 },
+    "environment_triggered": { "frequency": 470.0, "duration_seconds": 0.20, "volume_db": -18.0 },
+    "lastlight_activated": { "frequency": 780.0, "duration_seconds": 0.22, "volume_db": -14.0 },
+    "lantern_lost": { "frequency": 165.0, "duration_seconds": 0.30, "volume_db": -14.0 },
+    "shade_started": { "frequency": 115.0, "duration_seconds": 0.35, "volume_db": -18.0 },
+    "run_success": { "frequency": 740.0, "duration_seconds": 0.34, "volume_db": -13.0 },
+    "run_failure": { "frequency": 145.0, "duration_seconds": 0.38, "volume_db": -13.0 }
+  }
+}

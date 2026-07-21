@@ -2,8 +2,9 @@ class_name LumenWorldGenerator
 extends RefCounted
 
 const DeterministicRngScript = preload("res://src/features/world_generation/deterministic_rng.gd")
-const GENERATOR_VERSION: String = "mvp.1"
-const CONTENT_VERSION: String = "mvp.1"
+const RouteLayouts = preload("res://src/core/route_graph/route_layouts.gd")
+const GENERATOR_VERSION: String = "mvp.2"
+const CONTENT_VERSION: String = "mvp.2"
 const BALANCE_VERSION: String = "mvp.1"
 const ENTRY_ID: String = "chunk.forest_entry"
 const SHADE_GATE_ID: String = "chunk.shade_gate"
@@ -43,6 +44,9 @@ func generate(run_seed: int) -> Dictionary:
 	var plan_error: String = validate_plan(plan_ids)
 	if not plan_error.is_empty():
 		return _failure(run_seed, plan_error)
+	var shade_stream: Variant = DeterministicRngScript.new(_derive_stream_seed(run_seed, &"shade_lock"))
+	var first_shade_branch: String = "left" if shade_stream.index(2) == 0 else "right"
+	var shade_lock_branches: Array[String] = [first_shade_branch, "right" if first_shade_branch == "left" else "left"]
 	return {
 		"accepted": true,
 		"seed": run_seed,
@@ -50,6 +54,7 @@ func generate(run_seed: int) -> Dictionary:
 		"content_version": CONTENT_VERSION,
 		"balance_version": BALANCE_VERSION,
 		"chunk_ids": plan_ids,
+		"shade_lock_branches": shade_lock_branches,
 		"rejection_reason": "",
 	}
 
@@ -62,16 +67,23 @@ func validate_catalog() -> String:
 	if chunks_by_id.size() != chunk_catalog.size():
 		return "catalog_contains_duplicate_or_empty_id"
 	var environment_ids: Dictionary[String, bool] = {}
+	var layout_ids: Dictionary[String, bool] = {}
 	for chunk: Dictionary in chunk_catalog:
 		if str(chunk.get("entry_port", "")) != "south":
 			return "chunk_entry_port_incompatible"
 		if not bool(chunk.get("has_safe_route", false)):
 			return "chunk_without_safe_route"
+		var layout_id: String = str(chunk.get("layout_id", ""))
+		if not RouteLayouts.is_valid(layout_id):
+			return "chunk_invalid_layout_id"
+		layout_ids[layout_id] = true
 		var environment_id: String = str(chunk.get("environment_id", ""))
 		if environment_id.begins_with("environment."):
 			environment_ids[environment_id] = true
 	if environment_ids.size() != 4:
 		return "catalog_requires_exactly_four_environment_interactions"
+	if layout_ids.size() != RouteLayouts.LAYOUT_IDS.size():
+		return "catalog_requires_six_tactical_layouts"
 	return ""
 
 
