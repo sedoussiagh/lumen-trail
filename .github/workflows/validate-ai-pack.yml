@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Validate instructions, skills, prompts, agents, links, and JSON
         shell: pwsh
         run: ./.github/scripts/validate-ai-pack.ps1
