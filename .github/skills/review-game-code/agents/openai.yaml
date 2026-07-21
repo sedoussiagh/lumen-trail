@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Game Code"
+  short_description: "Review gameplay code against project rules"
+  default_prompt: "Use $review-game-code to review this change for correctness, fairness, and maintainability."

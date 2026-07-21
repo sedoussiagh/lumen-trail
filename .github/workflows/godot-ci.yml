@@ -1,0 +1,49 @@
+name: Godot headless validation
+
+on:
+  push:
+    paths:
+      - "project.godot"
+      - "src/**"
+      - "tests/**"
+      - "data/**"
+      - "localization/**"
+      - ".github/workflows/godot-ci.yml"
+  pull_request:
+    paths:
+      - "project.godot"
+      - "src/**"
+      - "tests/**"
+      - "data/**"
+      - "localization/**"
+      - ".github/workflows/godot-ci.yml"
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7.1"
+
+jobs:
+  headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Download pinned Godot release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            --output godot.zip \
+            "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=linux.x86_64.zip&version=${GODOT_VERSION}"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+      - name: Import project headlessly
+        shell: bash
+        run: ./godot --headless --path . --editor --quit
+      - name: Run smoke test
+        shell: bash
+        run: ./godot --headless --path . --script res://tests/smoke_test.gd

@@ -1,0 +1,32 @@
+# Godot generated state
+.godot/
+.import/
+
+# Exports and signing material
+build/
+dist/
+exports/
+*.apk
+*.aab
+*.ipa
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Logs, reports, and local test artifacts
+logs/
+reports/
+coverage/
+test-results/
+artifacts/
+*.blend1

@@ -1,0 +1,39 @@
+name: Specification change
+description: Propose a game-design, scope, architecture, persistence, service, platform, or monetization decision.
+title: "[Spec] "
+labels: [specification]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and evidence
+      description: What player or engineering problem exists, and how do we know?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed decision
+    validations:
+      required: true
+  - type: textarea
+    id: alternative
+    attributes:
+      label: Smallest alternative
+      description: Include the option of no change.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Cover product, UX, code, art, data, QA, localization, privacy, performance, operations, and maintenance.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance and rollback
+    validations:
+      required: true
+

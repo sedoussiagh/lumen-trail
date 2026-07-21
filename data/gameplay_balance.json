@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "run": {
+    "target_duration_seconds": 300,
+    "tutorial_safe_seconds": 30,
+    "final_chase_seconds": 45,
+    "starting_lanterns": 3
+  },
+  "tactical_selection": {
+    "time_scale": 0.35,
+    "cancel_until_first_crossing": true
+  },
+  "gameplay_lab": {
+    "fixed_tick_seconds": 0.0333333333,
+    "junction_progress": 0.25,
+    "caravan_start_progress": 0.02,
+    "shadow_start_progress": -0.09,
+    "advancing_shadow_start_progress": -0.22,
+    "caravan_speed": 0.0165,
+    "pursuing_shadow_speed": 0.018,
+    "advancing_shadow_speed": 0.011,
+    "catch_distance": 0.035,
+    "catch_recovery_distance": 0.2,
+    "signal_cooldown_seconds": 1.0,
+    "guide_duration_seconds": 4.0,
+    "anchor_duration_seconds": 5.0,
+    "anchor_radius_progress": 0.2,
+    "anchor_speed_multiplier": 0.45,
+    "beacon_duration_seconds": 4.0,
+    "lastlight_duration_seconds": 5.0,
+    "lastlight_threat_speed_multiplier": 0.42,
+    "lastlight_charge_per_risky_signal": 0.34,
+    "lastlight_charge_per_lantern_loss": 0.4,
+    "shade_start_seconds": 45.0
+  },
+  "generation": {
+    "chunk_count_mvp": 12,
+    "minimum_viable_routes": 1,
+    "quick_ci_seed_count": 1000,
+    "release_seed_count": 100000,
+    "maximum_generation_attempts": 20
+  },
+  "accessibility": {
+    "minimum_touch_target_points": 44,
+    "color_only_cues_allowed": false,
+    "haptics_enabled_by_default": true
+  }
+}

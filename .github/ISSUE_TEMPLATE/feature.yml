@@ -1,0 +1,37 @@
+name: MVP feature
+description: Propose an implementation already authorized by the specifications.
+title: "[Feature] "
+labels: [feature]
+body:
+  - type: markdown
+    attributes:
+      value: Confirm this work is inside `.github/specs/MVP_SCOPE.md`. Use a spec-change request if it changes the design.
+  - type: textarea
+    id: player_outcome
+    attributes:
+      label: Player outcome
+      description: What observable player result should exist?
+    validations:
+      required: true
+  - type: input
+    id: acceptance
+    attributes:
+      label: Governing acceptance criteria
+      description: Link the exact specification section.
+    validations:
+      required: true
+  - type: textarea
+    id: cases
+    attributes:
+      label: Required cases
+      description: Include success, failure, offline/lifecycle, accessibility, and deterministic cases where relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: exclusions
+    attributes:
+      label: Explicit exclusions
+      description: What tempting adjacent work must not be included?
+    validations:
+      required: true
+

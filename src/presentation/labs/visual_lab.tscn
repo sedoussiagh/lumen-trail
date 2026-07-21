@@ -1,0 +1,50 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/presentation/labs/visual_lab.gd" id="1_visual"]
+
+[node name="VisualLab" type="Node3D"]
+script = ExtResource("1_visual")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+
+[node name="CameraRig" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+current = true
+
+[node name="WorldRoot" type="Node3D" parent="."]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="SafeArea" type="MarginContainer" parent="CanvasLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = 48.0
+offset_right = -32.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopPanel" type="PanelContainer" parent="CanvasLayer/SafeArea"]
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="Content" type="VBoxContainer" parent="CanvasLayer/SafeArea/TopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="CanvasLayer/SafeArea/TopPanel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.75, 0.28, 1)
+theme_override_font_sizes/font_size = 34
+
+[node name="Subtitle" type="Label" parent="CanvasLayer/SafeArea/TopPanel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.73, 0.86, 0.95, 1)
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 2

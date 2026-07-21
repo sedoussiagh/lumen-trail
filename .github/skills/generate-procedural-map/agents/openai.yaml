@@ -1,0 +1,4 @@
+interface:
+  display_name: "Generate Procedural Map"
+  short_description: "Build fair deterministic route generation"
+  default_prompt: "Use $generate-procedural-map to implement or revise deterministic map generation."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Implement Godot Feature"
+  short_description: "Deliver a tested Lumen Trail feature"
+  default_prompt: "Use $implement-godot-feature to implement a small vertical slice from the approved specs."

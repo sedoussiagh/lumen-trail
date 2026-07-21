@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tune Game Balance"
+  short_description: "Change balance through data and evidence"
+  default_prompt: "Use $tune-game-balance to propose and validate a data-driven balance adjustment."

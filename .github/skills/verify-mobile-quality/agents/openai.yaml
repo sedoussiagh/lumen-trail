@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Mobile Quality"
+  short_description: "Check performance, touch, and accessibility"
+  default_prompt: "Use $verify-mobile-quality to audit this feature on the mobile quality gates."

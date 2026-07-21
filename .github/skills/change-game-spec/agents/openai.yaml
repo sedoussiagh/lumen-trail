@@ -1,0 +1,4 @@
+interface:
+  display_name: "Change Game Specification"
+  short_description: "Update specs and decisions before code"
+  default_prompt: "Use $change-game-spec to document and approve this game-design or architecture change."

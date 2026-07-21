@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a reproducible gameplay, UI, lifecycle, save, or performance defect.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Link a specification or explain the invariant.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include exact steps, build, platform, and frequency.
+    validations:
+      required: true
+  - type: input
+    id: seed
+    attributes:
+      label: Seed and versions
+      description: For run/generation issues, include seed, generator, content, and balance versions.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Add sanitized logs, screenshots, video, or performance capture. Never include secrets or personal data.
+
