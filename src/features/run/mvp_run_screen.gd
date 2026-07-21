@@ -29,6 +29,7 @@ func _ready() -> void:
 		upgrade_definitions[str(upgrade.get("id", ""))] = upgrade
 	for button_index: int in range(upgrade_buttons.size()):
 		upgrade_buttons[button_index].pressed.connect(_choose_upgrade.bind(button_index))
+		LumenThemeScript.make_accent_button(upgrade_buttons[button_index], Color("55c9d1") if button_index != 1 else Color("9a72d5"))
 	upgrade_title.text = tr("run.upgrade.choose")
 	_start_generated_run()
 
@@ -83,7 +84,10 @@ func _refresh_sector_presentation() -> void:
 	})
 	var chunk: Dictionary = simulation.get_current_chunk()
 	var environment_id: String = str(chunk.get("environment_id", ""))
-	environment_label.text = _environment_display_name(environment_id)
+	var branch_id: StringName = _current_environment_branch()
+	var branch_icon: String = "◀" if branch_id == &"left" else "▶"
+	var display_name: String = _environment_display_name(environment_id)
+	environment_label.text = "%s %s" % [branch_icon, display_name] if not display_name.is_empty() else ""
 	environment_label.visible = not environment_label.text.is_empty()
 	if environment_view != null:
 		environment_view.queue_free()
@@ -95,7 +99,17 @@ func _refresh_sector_presentation() -> void:
 	elif environment_id == "threat.shadow_root":
 		asset_name = "shadow_root.glb"
 	if not asset_name.is_empty():
-		environment_view = WorldStyle.spawn_asset(world_root, asset_name, "SectorInteraction", Vector3(2.35, 0.08, 0.6), Vector3.ONE * 0.78)
+		var position_x: float = -2.35 if branch_id == &"left" else 2.35
+		environment_view = WorldStyle.spawn_asset(world_root, asset_name, "SectorInteraction", Vector3(position_x, 0.08, 0.6), Vector3.ONE * 0.78)
+		if not reduced_motion:
+			environment_view.scale = Vector3.ONE * 0.2
+			var tween: Tween = create_tween()
+			tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tween.tween_property(environment_view, "scale", Vector3.ONE * 0.78, 0.32)
+	var effect_id: String = str(environment.get("effect", ""))
+	if environment_id == "threat.shadow_root":
+		effect_id = "preblocked_branch"
+	tactical_fx.set_environment_preview(branch_id, effect_id)
 
 
 func _show_upgrade_offer() -> void:
@@ -139,6 +153,34 @@ func _environment_display_name(environment_id: String) -> String:
 		"threat.shade":
 			return "▲ " + tr("threat.shade.name")
 	return ""
+
+
+func _current_environment_branch() -> StringName:
+	return simulation.get_current_environment_branch()
+
+
+func _update_hint() -> void:
+	if simulation == null or not simulation.has_method("get_sector_count"):
+		super._update_hint()
+		return
+	if simulation.shade_active:
+		hint_label.text = tr("run.hint.final_chase")
+	elif pending_signal_id != &"":
+		hint_label.text = tr("run.hint.tap_world")
+	elif simulation.lastlight_charge >= float(simulation.settings.get("lastlight_required_charge", 1.0)):
+		hint_label.text = tr("run.tutorial.lastlight_ready")
+	else:
+		match simulation.sector_index:
+			0:
+				hint_label.text = tr("run.tutorial.guide")
+			1:
+				hint_label.text = tr("run.tutorial.shared_rule")
+			2:
+				hint_label.text = tr("run.tutorial.anchor")
+			3:
+				hint_label.text = tr("run.tutorial.beacon")
+			_:
+				super._update_hint()
 
 
 func _capture_mvp_if_requested() -> void:

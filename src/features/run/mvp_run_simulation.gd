@@ -166,6 +166,10 @@ func get_active_sector_settings() -> Dictionary:
 	return sector_simulation.settings.duplicate(true)
 
 
+func get_current_environment_branch() -> StringName:
+	return StringName(_environment_branch())
+
+
 func _complete_sector(events: Array[Dictionary]) -> void:
 	lanterns_remaining = sector_simulation.lanterns_remaining
 	score += int(run_settings.get("score_per_completed_sector", 0))
@@ -224,6 +228,7 @@ func _apply_selected_upgrade(settings: Dictionary) -> void:
 	_multiply_setting(settings, "anchor_radius_progress", modifiers, "anchor_radius_multiplier")
 	_multiply_setting(settings, "anchor_speed_multiplier", modifiers, "anchor_slow_multiplier")
 	_multiply_setting(settings, "beacon_duration_seconds", modifiers, "beacon_duration_multiplier")
+	_multiply_setting(settings, "beacon_radius_progress", modifiers, "beacon_radius_multiplier")
 	_multiply_setting(settings, "signal_cooldown_seconds", modifiers, "signal_cooldown_multiplier")
 	for duration_key: String in ["guide_duration_seconds", "anchor_duration_seconds", "beacon_duration_seconds"]:
 		_multiply_setting(settings, duration_key, modifiers, "signal_duration_multiplier")
@@ -252,11 +257,18 @@ func _create_upgrade_offer() -> Array[String]:
 func _get_current_effect_definition() -> Dictionary:
 	var environment: Dictionary = get_current_environment()
 	if not environment.is_empty():
-		return environment
+		var definition: Dictionary = environment.duplicate(true)
+		definition["trigger_branch"] = _environment_branch()
+		return definition
 	var content_id: String = str(get_current_chunk().get("environment_id", ""))
 	if content_id == "threat.shadow_root":
-		return {"id": content_id, "trigger_branch": "right", "effect": "preblocked_branch"}
+		return {"id": content_id, "trigger_branch": _environment_branch(), "effect": "preblocked_branch"}
 	return {}
+
+
+func _environment_branch() -> String:
+	var seed_value: int = abs(int(route_plan.get("seed", 0)))
+	return "left" if (seed_value + sector_index) % 2 == 0 else "right"
 
 
 func _index_by_id(items: Array[Dictionary]) -> Dictionary[String, Dictionary]:

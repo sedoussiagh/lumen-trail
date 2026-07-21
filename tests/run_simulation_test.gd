@@ -12,6 +12,8 @@ func _init() -> void:
 	_test_signal_cancellation_locks_after_crossing(settings)
 	_test_lastlight_slows_threats(settings)
 	_test_beacon_affects_caravan_and_shadow(settings)
+	_test_beacon_radius_latches_entities(settings)
+	_test_lastlight_rewards_shared_risk(settings)
 	_test_same_commands_produce_same_snapshot(settings)
 	_test_run_reaches_success_with_remaining_lanterns(settings)
 	if failures.is_empty():
@@ -77,6 +79,42 @@ func _test_beacon_affects_caravan_and_shadow(settings: Dictionary) -> void:
 	simulation.tick(1.0)
 	_assert_equal(simulation.caravan_branch, &"right", "Beacon should attract caravan")
 	_assert_equal(simulation.shadow_branch, &"right", "Beacon should attract Shadow with the same rule")
+
+
+func _test_beacon_radius_latches_entities(settings: Dictionary) -> void:
+	var wide_settings: Dictionary = settings.duplicate(true)
+	wide_settings["beacon_duration_seconds"] = 0.02
+	wide_settings["beacon_radius_progress"] = 0.2
+	var wide: Variant = RunSimulation.new(wide_settings)
+	wide.caravan_progress = 0.1
+	wide.place_signal(&"beacon", &"right")
+	for tick_index: int in range(400):
+		wide.tick(0.0333333333)
+		if wide.caravan_crossed_junction:
+			break
+	_assert_equal(wide.caravan_branch, &"right", "Wide Beacon should latch a nearby entity before expiring")
+	var narrow_settings: Dictionary = wide_settings.duplicate(true)
+	narrow_settings["beacon_radius_progress"] = 0.02
+	var narrow: Variant = RunSimulation.new(narrow_settings)
+	narrow.caravan_progress = 0.1
+	narrow.place_signal(&"beacon", &"right")
+	for tick_index: int in range(400):
+		narrow.tick(0.0333333333)
+		if narrow.caravan_crossed_junction:
+			break
+	_assert_equal(narrow.caravan_branch, &"left", "Narrow expired Beacon should not latch a distant entity")
+
+
+func _test_lastlight_rewards_shared_risk(settings: Dictionary) -> void:
+	var simulation: Variant = RunSimulation.new(settings)
+	simulation.place_signal(&"guide", &"right")
+	_assert_equal(simulation.lastlight_charge, 0.0, "Choosing right alone must not earn Lastlight")
+	simulation.reset()
+	simulation.caravan_progress = 0.24
+	simulation.shadow_progress = 0.24
+	simulation.place_signal(&"beacon", &"right")
+	simulation.tick(1.0)
+	_assert_true(simulation.lastlight_charge > 0.0, "A shared risky signal should earn Lastlight")
 
 
 func _test_same_commands_produce_same_snapshot(settings: Dictionary) -> void:

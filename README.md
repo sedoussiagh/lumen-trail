@@ -65,7 +65,9 @@ assets/                     Source and imported audiovisual assets
 - Generated twelve-sector run: `res://src/features/run/mvp_run_screen.tscn`.
 - Original Blender source: `assets/models/source/lumen_trail_mvp.blend`.
 - Android and iOS presets are present in `export_presets.cfg`. Signing credentials are intentionally absent.
+- Signal controls use direct world-space touch targets with color-independent icons, tactical previews, cancellation, threat intent, and a dedicated Lastlight meter.
+- The polished portrait presentation uses a lower fixed orthographic camera, shared mobile materials, an accessible UI theme, deterministic environment-side previews, and restrained world-space VFX.
 
 The local Windows environment still requires Android export templates/SDK tools and a macOS/Xcode machine for signed iOS export. Minimum supported OS versions remain unresolved in `DR-004`; the presets therefore do not override Godot's platform minimums.
 
-The project deliberately has no main scene yet. The first generated slice should create a deterministic tutorial route before adding procedural generation.
+The complete offline entry point is `res://src/app/app.tscn`; press `F6` or run the project from Godot 4.7.1 to start from the menu.

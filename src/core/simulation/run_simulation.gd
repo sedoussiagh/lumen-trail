@@ -1,6 +1,8 @@
 class_name LumenRunSimulation
 extends RefCounted
 
+const SignalRules = preload("res://src/core/simulation/signal_rules.gd")
+
 const SIGNAL_GUIDE: StringName = &"guide"
 const SIGNAL_ANCHOR: StringName = &"anchor"
 const SIGNAL_BEACON: StringName = &"beacon"
@@ -36,13 +38,14 @@ var hidden_branch: StringName = &""
 var branch_speed_multipliers: Dictionary[StringName, float] = {}
 var environment_slow_remaining: float = 0.0
 var environment_triggered: bool = false
+var beacon_latched_entities: Dictionary[StringName, bool] = {}
+var beacon_latched_branch: StringName = BRANCH_LEFT
+var shared_signal_rewarded: bool = false
 
 
 func _init(configuration: Dictionary) -> void:
 	settings = configuration.duplicate(true)
 	reset()
-
-
 func reset() -> void:
 	status = STATUS_RUNNING
 	elapsed_seconds = 0.0
@@ -69,8 +72,9 @@ func reset() -> void:
 	branch_speed_multipliers = {}
 	environment_slow_remaining = 0.0
 	environment_triggered = false
-
-
+	beacon_latched_entities = {}
+	beacon_latched_branch = BRANCH_LEFT
+	shared_signal_rewarded = false
 func configure_environment(definition: Dictionary) -> void:
 	environment_definition = definition.duplicate(true)
 	blocked_branch = &""
@@ -86,8 +90,6 @@ func configure_environment(definition: Dictionary) -> void:
 		hidden_branch = trigger_branch
 	elif effect == "preblocked_branch":
 		blocked_branch = trigger_branch
-
-
 func place_signal(signal_id: StringName, branch_id: StringName = BRANCH_LEFT) -> bool:
 	if status != STATUS_RUNNING or signal_cooldown_remaining > 0.0:
 		return false
@@ -98,29 +100,26 @@ func place_signal(signal_id: StringName, branch_id: StringName = BRANCH_LEFT) ->
 	active_signal_id = signal_id
 	active_signal_branch = branch_id
 	active_signal_crossings = 0
-	active_signal_remaining = _signal_duration(signal_id)
+	active_signal_remaining = SignalRules.duration_for(signal_id, settings)
 	signal_cooldown_remaining = _setting_float("signal_cooldown_seconds")
-	if branch_id == BRANCH_RIGHT:
-		lastlight_charge = minf(_lastlight_required_charge(), lastlight_charge + _setting_float("lastlight_charge_per_risky_signal"))
+	shared_signal_rewarded = false
+	beacon_latched_entities = {}
+	if signal_id == SIGNAL_BEACON:
+		beacon_latched_branch = branch_id
+		_update_beacon_latches()
 	return true
-
-
 func cancel_signal() -> bool:
 	if active_signal_id == &"" or active_signal_crossings > 0:
 		return false
 	active_signal_id = &""
 	active_signal_remaining = 0.0
 	return true
-
-
 func activate_lastlight() -> bool:
 	if status != STATUS_RUNNING or lastlight_charge < _lastlight_required_charge() or lastlight_remaining > 0.0:
 		return false
 	lastlight_charge = 0.0
 	lastlight_remaining = _setting_float("lastlight_duration_seconds")
 	return true
-
-
 func create_snapshot() -> Dictionary:
 	return {
 		"status": status,
@@ -133,12 +132,12 @@ func create_snapshot() -> Dictionary:
 		"lanterns_remaining": lanterns_remaining,
 		"score": score,
 		"active_signal_id": active_signal_id,
+		"active_signal_branch": active_signal_branch,
+		"beacon_latched_entities": beacon_latched_entities.duplicate(),
 		"lastlight_charge": snappedf(lastlight_charge, 0.000001),
 		"lastlight_remaining": snappedf(lastlight_remaining, 0.000001),
 		"shade_active": shade_active,
 	}
-
-
 func tick(delta: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	if status != STATUS_RUNNING or delta <= 0.0:
@@ -151,13 +150,14 @@ func tick(delta: float) -> Array[Dictionary]:
 	var previous_caravan_progress: float = caravan_progress
 	var previous_shadow_progress: float = shadow_progress
 	var world_multiplier: float = _environment_world_multiplier()
-	var caravan_multiplier: float = _movement_multiplier_for(caravan_progress, caravan_branch, caravan_crossed_junction) * world_multiplier
-	var shadow_multiplier: float = _movement_multiplier_for(shadow_progress, shadow_branch, shadow_crossed_junction) * world_multiplier
+	var caravan_multiplier: float = SignalRules.movement_multiplier_for(caravan_progress, caravan_branch, caravan_crossed_junction, active_signal_id, branch_speed_multipliers, settings) * world_multiplier
+	var shadow_multiplier: float = SignalRules.movement_multiplier_for(shadow_progress, shadow_branch, shadow_crossed_junction, active_signal_id, branch_speed_multipliers, settings) * world_multiplier
 	var threat_multiplier: float = _lastlight_threat_multiplier()
 	caravan_progress += _setting_float("caravan_speed") * caravan_multiplier * delta
 	shadow_progress += _setting_float("pursuing_shadow_speed") * shadow_multiplier * threat_multiplier * delta
 	var shade_pressure: float = 1.18 if shade_active else 1.0
 	advancing_shadow_progress += _setting_float("advancing_shadow_speed") * threat_multiplier * shade_pressure * world_multiplier * delta
+	_update_beacon_latches()
 	_process_junction_crossing(&"caravan", previous_caravan_progress, caravan_progress, events)
 	_process_junction_crossing(&"shadow", previous_shadow_progress, shadow_progress, events)
 	if active_signal_id == SIGNAL_GUIDE and active_signal_crossings >= _setting_int("guide_crossing_limit"):
@@ -169,8 +169,6 @@ func tick(delta: float) -> Array[Dictionary]:
 		score += lanterns_remaining * 1000 + maxi(0, int(600.0 - elapsed_seconds * 5.0))
 		events.append({"type": &"run_completed", "result": status})
 	return events
-
-
 func _tick_timers(delta: float) -> void:
 	signal_cooldown_remaining = maxf(0.0, signal_cooldown_remaining - delta)
 	lastlight_remaining = maxf(0.0, lastlight_remaining - delta)
@@ -187,12 +185,15 @@ func _process_junction_crossing(entity_id: StringName, previous_progress: float,
 		return
 	var selected_branch: StringName = BRANCH_LEFT
 	if entity_id == &"shadow" and caravan_crossed_junction:
-		selected_branch = _opposite_branch(caravan_branch) if caravan_branch == hidden_branch else caravan_branch
-	if active_signal_id in [SIGNAL_GUIDE, SIGNAL_BEACON]:
-		selected_branch = active_signal_branch
+		selected_branch = SignalRules.opposite_branch(caravan_branch) if caravan_branch == hidden_branch else caravan_branch
+	var beacon_latched: bool = beacon_latched_entities.get(entity_id, false)
+	if active_signal_id in [SIGNAL_GUIDE, SIGNAL_BEACON] or beacon_latched:
+		selected_branch = beacon_latched_branch if beacon_latched and active_signal_id != SIGNAL_GUIDE else active_signal_branch
 		active_signal_crossings += 1
+		beacon_latched_entities.erase(entity_id)
+		_reward_shared_signal_if_earned()
 	if selected_branch == blocked_branch:
-		selected_branch = _opposite_branch(selected_branch)
+		selected_branch = SignalRules.opposite_branch(selected_branch)
 	if entity_id == &"caravan":
 		caravan_branch = selected_branch
 		caravan_crossed_junction = true
@@ -223,22 +224,6 @@ func _lose_lantern(reason: StringName, events: Array[Dictionary]) -> void:
 		events.append({"type": &"run_completed", "result": status})
 
 
-func _anchor_multiplier_for(progress: float) -> float:
-	if active_signal_id != SIGNAL_ANCHOR:
-		return 1.0
-	var distance_to_junction: float = absf(progress - _setting_float("junction_progress"))
-	if distance_to_junction <= _setting_float("anchor_radius_progress"):
-		return _setting_float("anchor_speed_multiplier")
-	return 1.0
-
-
-func _movement_multiplier_for(progress: float, branch: StringName, crossed_junction: bool) -> float:
-	var multiplier: float = _anchor_multiplier_for(progress)
-	if crossed_junction and branch_speed_multipliers.has(branch):
-		multiplier *= branch_speed_multipliers[branch]
-	return multiplier
-
-
 func _environment_world_multiplier() -> float:
 	if environment_slow_remaining <= 0.0:
 		return 1.0
@@ -257,29 +242,38 @@ func _process_environment_crossing(entity_id: StringName, branch: StringName, ev
 	elif effect == "world_slow_pulse":
 		environment_slow_remaining = float(environment_definition.get("duration_seconds", 0.0))
 		advancing_shadow_progress -= float(environment_definition.get("advancing_shadow_delay_progress", 0.0))
-	else:
+	elif effect not in ["branch_speed", "exclude_target_branch"]:
 		return
 	environment_triggered = true
+	if entity_id == &"caravan":
+		var risk_charge: float = float(environment_definition.get("risk_charge", 0.0))
+		lastlight_charge = minf(_lastlight_required_charge(), lastlight_charge + risk_charge)
 	events.append({"type": &"environment_triggered", "entity_id": entity_id, "environment_id": environment_definition.get("id", "")})
 
 
-func _opposite_branch(branch: StringName) -> StringName:
-	return BRANCH_RIGHT if branch == BRANCH_LEFT else BRANCH_LEFT
+func _update_beacon_latches() -> void:
+	if active_signal_id != SIGNAL_BEACON:
+		return
+	var radius: float = _setting_float("beacon_radius_progress")
+	var junction: float = _setting_float("junction_progress")
+	if not caravan_crossed_junction and absf(caravan_progress - junction) <= radius:
+		beacon_latched_entities[&"caravan"] = true
+	if not shadow_crossed_junction and absf(shadow_progress - junction) <= radius:
+		beacon_latched_entities[&"shadow"] = true
+
+
+func _reward_shared_signal_if_earned() -> void:
+	if shared_signal_rewarded or active_signal_crossings < 2:
+		return
+	shared_signal_rewarded = true
+	lastlight_charge = minf(
+		_lastlight_required_charge(),
+		lastlight_charge + _setting_float("lastlight_charge_per_shared_signal")
+	)
 
 
 func _lastlight_threat_multiplier() -> float:
 	return _setting_float("lastlight_threat_speed_multiplier") if lastlight_remaining > 0.0 else 1.0
-
-
-func _signal_duration(signal_id: StringName) -> float:
-	match signal_id:
-		SIGNAL_GUIDE:
-			return _setting_float("guide_duration_seconds")
-		SIGNAL_ANCHOR:
-			return _setting_float("anchor_duration_seconds")
-		SIGNAL_BEACON:
-			return _setting_float("beacon_duration_seconds")
-	return 0.0
 
 
 func _setting_float(key: String) -> float:

@@ -1,9 +1,11 @@
 extends Node
 
 const RUN_SCENE: PackedScene = preload("res://src/features/run/mvp_run_screen.tscn")
+const LumenThemeScript = preload("res://src/presentation/ui/lumen_theme.gd")
 
 @onready var screen_root: Node = $ScreenRoot
 @onready var menu_layer: CanvasLayer = $MenuLayer
+@onready var menu_safe_area: MarginContainer = $MenuLayer/SafeArea
 @onready var title_label: Label = $MenuLayer/SafeArea/MenuLayout/Title
 @onready var subtitle_label: Label = $MenuLayer/SafeArea/MenuLayout/Subtitle
 @onready var best_score_label: Label = $MenuLayer/SafeArea/MenuLayout/BestScore
@@ -28,6 +30,10 @@ var save_service: Variant
 func _ready() -> void:
 	content_registry = get_node("/root/ContentRegistry")
 	save_service = get_node("/root/SaveService")
+	menu_safe_area.theme = LumenThemeScript.create()
+	LumenThemeScript.make_accent_button(start_button, Color("ffbd4a"))
+	settings_panel.theme = menu_safe_area.theme
+	pause_overlay.theme = menu_safe_area.theme
 	start_button.pressed.connect(_start_run)
 	settings_button.pressed.connect(_open_settings)
 	language_button.pressed.connect(_cycle_language)

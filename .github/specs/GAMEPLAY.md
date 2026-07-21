@@ -48,6 +48,7 @@ Attracts eligible nearby entities toward its junction. It can rescue a straggler
 - A signal never secretly distinguishes allies from threats.
 - A signal preview shows the affected junction, direction or radius before placement.
 - Tactical selection slows simulation to the configured time scale.
+- The player selects a signal, then confirms it by touching the highlighted branch or world-space area; separate left/right HUD buttons are not required.
 - Placement may be cancelled until the first entity crosses or enters the signal effect.
 - Visual shape, color, animation, and sound identify every signal.
 
@@ -66,7 +67,7 @@ The four MVP environmental interactions are:
 3. **Light Crystal:** the first eligible entity to touch it releases one telegraphed pulse that briefly slows every entity in its radius and delays the advancing shadow by a configured amount.
 4. **Hiding Grass:** every targetable entity inside the marked area is temporarily excluded from Pursuing Shadow target selection; entities already committed to a route do not teleport or silently retarget.
 
-Environmental interactions use the same deterministic route, area-effect, duration, and telegraphing primitives as signals and threats. Each interaction is visible before the last reversible route decision. `Shadow Pool` remains a post-MVP content candidate. `Sanctuary` is the run destination and does not count as one of the four interactions.
+Environmental interactions use the same deterministic route, area-effect, duration, and telegraphing primitives as signals and threats. Their occupied branch is assigned deterministically from the run seed and sector rather than always using the same side. Each interaction is visible before the last reversible route decision. `Shadow Pool` remains a post-MVP content candidate. `Sanctuary` is the run destination and does not count as one of the four interactions.
 
 ## Temporary run upgrades
 
@@ -83,7 +84,7 @@ Upgrade values and trade-offs live in versioned balance data. No upgrade grants 
 
 ## Lastlight
 
-Risky, skillful play fills a single emergency meter. The MVP effect slows all threats and the advancing shadow for a short configured duration. It cannot create leaderboard advantage through payment or advertising.
+Risky, skillful play fills a single emergency meter. Charge comes from a signal affecting multiple eligible sides of the chase, from committing the caravan to a telegraphed environmental risk, or from losing a lantern. Merely selecting a fixed left or right branch grants no charge. The MVP effect slows all threats and the advancing shadow for a short configured duration. It cannot create leaderboard advantage through payment or advertising.
 
 ## Fairness
 

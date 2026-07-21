@@ -6,14 +6,16 @@
       "id": "environment.fragile_bridge",
       "asset": "fragile_bridge.glb",
       "trigger_branch": "right",
-      "effect": "block_after_first_crossing"
+      "effect": "block_after_first_crossing",
+      "risk_charge": 0.35
     },
     {
       "id": "environment.wind_path",
       "asset": "wind_path.glb",
       "trigger_branch": "right",
       "effect": "branch_speed",
-      "speed_multiplier": 1.25
+      "speed_multiplier": 1.25,
+      "risk_charge": 0.2
     },
     {
       "id": "environment.light_crystal",
@@ -22,13 +24,15 @@
       "effect": "world_slow_pulse",
       "duration_seconds": 3.0,
       "speed_multiplier": 0.55,
-      "advancing_shadow_delay_progress": 0.06
+      "advancing_shadow_delay_progress": 0.06,
+      "risk_charge": 0.12
     },
     {
       "id": "environment.hiding_grass",
       "asset": "hiding_grass.glb",
       "trigger_branch": "right",
-      "effect": "exclude_target_branch"
+      "effect": "exclude_target_branch",
+      "risk_charge": 0.25
     }
   ]
 }

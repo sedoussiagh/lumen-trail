@@ -41,6 +41,7 @@ func _test_fragile_bridge_blocks_later_entities() -> void:
 	simulation.place_signal(&"guide", &"right")
 	simulation.tick(1.0)
 	_assert_equal(simulation.caravan_branch, &"right", "First crossing should use Fragile Bridge")
+	_assert_true(simulation.lastlight_charge > 0.0, "Committing to a telegraphed environmental risk should charge Lastlight")
 	for tick_index: int in range(120):
 		simulation.tick(0.0333333333)
 	_assert_equal(simulation.shadow_branch, &"left", "Collapsed Fragile Bridge should redirect later Shadow")

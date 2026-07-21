@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_complete_twelve_sector_run()
 	_test_tactical_strategy_completes_five_minute_balance()
 	_test_all_six_upgrades_modify_active_settings()
+	_test_environment_branch_assignment_is_deterministic()
 	if failures.is_empty():
 		print("Lumen Trail MVP run integration tests passed.")
 		quit(0)
@@ -66,12 +67,26 @@ func _test_all_six_upgrades_modify_active_settings() -> void:
 				_assert_true(float(modified["anchor_speed_multiplier"]) < float(base["anchor_speed_multiplier"]), "Deep Anchor should strengthen slowdown")
 			"upgrade.wide_beacon":
 				_assert_true(float(modified["beacon_duration_seconds"]) < float(base["beacon_duration_seconds"]), "Wide Beacon should shorten duration")
+				_assert_true(float(modified["beacon_radius_progress"]) > float(base["beacon_radius_progress"]), "Wide Beacon should increase attraction radius")
 			"upgrade.quick_signals":
 				_assert_true(float(modified["signal_cooldown_seconds"]) < float(base["signal_cooldown_seconds"]), "Quick Signals should reduce cooldown")
 			"upgrade.patient_signals":
 				_assert_true(float(modified["guide_duration_seconds"]) > float(base["guide_duration_seconds"]), "Patient Signals should extend duration")
 			"upgrade.lastlight_reservoir":
 				_assert_true(float(modified["lastlight_required_charge"]) > float(base["lastlight_required_charge"]), "Lastlight Reservoir should require more charge")
+
+
+func _test_environment_branch_assignment_is_deterministic() -> void:
+	var run: Variant = _create_fast_safe_run()
+	run.sector_index = 4
+	var first_branch: StringName = run.get_current_environment_branch()
+	var repeated_branch: StringName = run.get_current_environment_branch()
+	run.call("_start_sector", 0.0)
+	_assert_equal(StringName(str(run.sector_simulation.environment_definition.get("trigger_branch", ""))), first_branch, "Configured environment should use the deterministic side")
+	run.sector_index = 5
+	var next_branch: StringName = run.get_current_environment_branch()
+	_assert_equal(first_branch, repeated_branch, "Environment branch should be deterministic")
+	_assert_true(first_branch != next_branch, "Consecutive sectors should not always place risk on the same side")
 
 
 func _test_tactical_strategy_completes_five_minute_balance() -> void:

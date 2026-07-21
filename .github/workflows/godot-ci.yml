@@ -69,3 +69,6 @@ jobs:
       - name: Run app lifecycle test
         shell: bash
         run: ./godot --headless --path . --script res://tests/integration/app_lifecycle_test.gd
+      - name: Run touch interaction test
+        shell: bash
+        run: ./godot --headless --path . --script res://tests/integration/touch_interaction_test.gd

@@ -28,10 +28,11 @@
     "anchor_radius_progress": 0.2,
     "anchor_speed_multiplier": 0.45,
     "beacon_duration_seconds": 4.0,
+    "beacon_radius_progress": 0.2,
     "lastlight_duration_seconds": 5.0,
     "lastlight_required_charge": 1.0,
     "lastlight_threat_speed_multiplier": 0.42,
-    "lastlight_charge_per_risky_signal": 0.34,
+    "lastlight_charge_per_shared_signal": 0.34,
     "lastlight_charge_per_lantern_loss": 0.4,
     "shade_start_seconds": 45.0
   },

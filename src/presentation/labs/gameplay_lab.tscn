@@ -25,22 +25,24 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = 32.0
+offset_top = 26.0
 offset_right = -20.0
-offset_bottom = -28.0
+offset_bottom = -22.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 1
 
 [node name="Layout" type="VBoxContainer" parent="CanvasLayer/SafeArea"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
+mouse_filter = 1
 
 [node name="TopPanel" type="PanelContainer" parent="CanvasLayer/SafeArea/Layout"]
 layout_mode = 2
 
 [node name="TopContent" type="VBoxContainer" parent="CanvasLayer/SafeArea/Layout/TopPanel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Stats" type="HBoxContainer" parent="CanvasLayer/SafeArea/Layout/TopPanel/TopContent"]
 layout_mode = 2
@@ -49,24 +51,25 @@ theme_override_constants/separation = 18
 [node name="Lanterns" type="Label" parent="CanvasLayer/SafeArea/Layout/TopPanel/TopContent/Stats"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.76, 0.25, 1)
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 28
 
 [node name="Time" type="Label" parent="CanvasLayer/SafeArea/Layout/TopPanel/TopContent/Stats"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
 [node name="Score" type="Label" parent="CanvasLayer/SafeArea/Layout/TopPanel/TopContent/Stats"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.72, 0.82, 0.86, 1)
+theme_override_font_sizes/font_size = 26
 horizontal_alignment = 2
 
 [node name="Hint" type="Label" parent="CanvasLayer/SafeArea/Layout/TopPanel/TopContent"]
-custom_minimum_size = Vector2(0, 72)
+custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.92, 0.96, 1)
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 27
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2
@@ -101,55 +104,77 @@ layout_mode = 2
 
 [node name="Controls" type="VBoxContainer" parent="CanvasLayer/SafeArea/Layout/ControlPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="SignalButtons" type="HBoxContainer" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="GuideButton" type="Button" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls/SignalButtons"]
-custom_minimum_size = Vector2(0, 104)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 28
 
 [node name="AnchorButton" type="Button" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls/SignalButtons"]
-custom_minimum_size = Vector2(0, 104)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 30
-
-[node name="BeaconButton" type="Button" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls/SignalButtons"]
-custom_minimum_size = Vector2(0, 104)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 28
+
+[node name="BeaconButton" type="Button" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls/SignalButtons"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_font_sizes/font_size = 28
+
+[node name="TapPrompt" type="Label" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls"]
+visible = false
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 25
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="BranchButtons" type="HBoxContainer" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="LeftButton" type="Button" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls/BranchButtons"]
+visible = false
 custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 28
 
 [node name="CancelButton" type="Button" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls/BranchButtons"]
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 24
 
 [node name="RightButton" type="Button" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls/BranchButtons"]
+visible = false
 custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 28
 
-[node name="LastlightButton" type="Button" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls"]
-custom_minimum_size = Vector2(0, 96)
+[node name="LastlightRow" type="HBoxContainer" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_constants/separation = 10
+
+[node name="LastlightMeter" type="ProgressBar" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls/LastlightRow"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+show_percentage = false
+
+[node name="LastlightButton" type="Button" parent="CanvasLayer/SafeArea/Layout/ControlPanel/Controls/LastlightRow"]
+custom_minimum_size = Vector2(310, 76)
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
